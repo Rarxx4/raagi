@@ -1,0 +1,12 @@
+# Supabase project config, used by the Supabase GitHub integration and CLI.
+# Migrations in supabase/migrations/ are applied on push to the production branch.
+project_id = "raagi"
+
+[db]
+major_version = 17
+
+[db.seed]
+# Placeholder catalogue. Supabase loads this into preview branches only;
+# for the production database, run supabase/seed.sql once in the SQL Editor.
+enabled = true
+sql_paths = ["./seed.sql"]
