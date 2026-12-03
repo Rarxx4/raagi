@@ -1,5 +1,6 @@
 import 'server-only';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
+import { logError } from '@/lib/security';
 import { sizeSort, type BlogPost, type Category, type Product, type ShippingRate } from '@/lib/types';
 
 /**
@@ -10,6 +11,12 @@ import { sizeSort, type BlogPost, type Category, type Product, type ShippingRate
 const PRODUCT_SELECT =
   '*, product_images(id,url,alt,sort_order), product_variants(id,product_id,sku,size,color,color_hex,stock,is_active)';
 
+/** Logs a failed catalogue read (code + message only) so it shows in the host's logs instead of an empty page with no clue. */
+function logged<T extends { error: { code?: string; message?: string } | null }>(context: string, res: T): T {
+  if (res.error) logError(`catalog.${context}`, `[${res.error.code ?? 'no-code'}] ${res.error.message ?? 'unknown error'}`);
+  return res;
+}
+
 function tidy(p: Product): Product {
   return {
     ...p,
@@ -19,62 +26,62 @@ function tidy(p: Product): Product {
 }
 
 export async function getCategories(): Promise<Category[]> {
-  const { data } = await createSupabaseAdmin()
+  const { data } = logged('getCategories', await createSupabaseAdmin()
     .from('categories')
     .select('*')
     .eq('is_active', true)
-    .order('sort_order');
+    .order('sort_order'));
   return (data as Category[]) ?? [];
 }
 
 export async function getActiveProducts(): Promise<Product[]> {
-  const { data } = await createSupabaseAdmin()
+  const { data } = logged('getActiveProducts', await createSupabaseAdmin()
     .from('products')
     .select(PRODUCT_SELECT)
     .eq('is_active', true)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false }));
   return ((data as Product[]) ?? []).map(tidy);
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  const { data } = await createSupabaseAdmin()
+  const { data } = logged('getProductBySlug', await createSupabaseAdmin()
     .from('products')
     .select(PRODUCT_SELECT)
     .eq('slug', slug)
     .eq('is_active', true)
-    .maybeSingle();
+    .maybeSingle());
   return data ? tidy(data as Product) : null;
 }
 
 export async function getShippingRates(): Promise<ShippingRate[]> {
-  const { data } = await createSupabaseAdmin()
+  const { data } = logged('getShippingRates', await createSupabaseAdmin()
     .from('shipping_rates')
     .select('*')
     .eq('is_active', true)
-    .order('sort_order');
+    .order('sort_order'));
   return (data as ShippingRate[]) ?? [];
 }
 
 // ── Blog (published posts only) ────────────────────────────
 export async function getPublishedPosts(limit = 50): Promise<BlogPost[]> {
-  const { data } = await createSupabaseAdmin()
+  const { data } = logged('getPublishedPosts', await createSupabaseAdmin()
     .from('blog_posts')
     .select('*')
     .eq('is_published', true)
     .lte('published_at', new Date().toISOString())
     .order('published_at', { ascending: false })
-    .limit(limit);
+    .limit(limit));
   return (data as BlogPost[]) ?? [];
 }
 
 export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
-  const { data } = await createSupabaseAdmin()
+  const { data } = logged('getPostBySlug', await createSupabaseAdmin()
     .from('blog_posts')
     .select('*')
     .eq('slug', slug)
     .eq('is_published', true)
     .lte('published_at', new Date().toISOString())
-    .maybeSingle();
+    .maybeSingle());
   return (data as BlogPost) ?? null;
 }
 
