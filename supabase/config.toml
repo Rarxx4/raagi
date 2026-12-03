@@ -1,5 +1,6 @@
 # Supabase project config, used by the Supabase GitHub integration and CLI.
-# Migrations in supabase/migrations/ are applied on push to the production branch.
+# Migrations in supabase/migrations/ are applied on push to the production branch
+# (set in Supabase → Project Settings → Integrations → GitHub).
 project_id = "raagi"
 
 [db]
