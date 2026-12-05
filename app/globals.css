@@ -376,12 +376,13 @@ tr:last-child td { border-bottom: none; }
 .faq-item p { padding-bottom: 16px; }
 
 /* ── Shop-by-category columns (home) ────────────────────── */
-.category-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
-.category-columns h3 { font-size: 26px; margin-bottom: 12px; }
+/* Open layout: no boxes or divider lines, just a heading and a calm list of links. */
+.category-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 40px 80px; }
+.category-columns h3 { font-size: 30px; margin-bottom: 18px; }
 .category-columns h3 a { text-decoration: none; }
-.category-columns ul { list-style: none; padding: 0; margin-bottom: 16px; display: grid; gap: 2px; }
-.category-columns li a { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); text-decoration: none; font-size: 17px; }
-.category-columns li a:hover { color: var(--clay); }
+.category-columns ul { list-style: none; padding: 0; margin-bottom: 22px; display: grid; gap: 14px; }
+.category-columns li a { text-decoration: none; font-size: 18px; color: var(--text-soft); }
+.category-columns li a:hover { color: var(--clay); text-decoration: underline; text-underline-offset: 4px; }
 
 /* ── Blog ───────────────────────────────────────────────── */
 .blog-grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 28px; }

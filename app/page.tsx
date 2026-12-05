@@ -58,7 +58,7 @@ export default async function HomePage() {
             </div>
             <div className="category-columns">
               {tree.filter((t) => t.children.length).map((t) => (
-                <section key={t.id} className="card" aria-labelledby={`col-${t.id}`}>
+                <section key={t.id} aria-labelledby={`col-${t.id}`}>
                   <h3 id={`col-${t.id}`}><Link href={`/shop/${t.slug}`}>{t.name}</Link></h3>
                   <ul>
                     {t.children.map((c) => (
