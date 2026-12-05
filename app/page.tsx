@@ -1,14 +1,13 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
-import { categoryTree, getActiveProducts, getCategories } from '@/lib/catalog';
+import { getActiveProducts } from '@/lib/catalog';
 import { getContent } from '@/lib/content';
 import { ProductCard } from '@/components/ProductCard';
 import { NewsletterForm } from '@/components/NewsletterForm';
 import { inline } from '@/components/RichText';
 
 export default async function HomePage() {
-  const [products, c, categories] = await Promise.all([getActiveProducts().catch(() => []), getContent(), getCategories().catch(() => [])]);
-  const tree = categoryTree(categories);
+  const [products, c] = await Promise.all([getActiveProducts().catch(() => []), getContent()]);
   const featured = products.filter((p) => p.is_featured).slice(0, 4);
   const newArrivals = products.filter((p) => p.is_new).slice(0, 4);
 
@@ -45,33 +44,6 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* Shop by category — built from Admin → Categories */}
-      {tree.some((t) => t.children.length) && (
-        <section className="section" style={{ paddingTop: 0 }} aria-labelledby="cats-title">
-          <div className="container">
-            <div className="section-head">
-              <div>
-                <p className="eyebrow">Shop by category</p>
-                <h2 id="cats-title">Find what you need</h2>
-              </div>
-            </div>
-            <div className="category-columns">
-              {tree.filter((t) => t.children.length).map((t) => (
-                <section key={t.id} aria-labelledby={`col-${t.id}`}>
-                  <h3 id={`col-${t.id}`}><Link href={`/shop/${t.slug}`}>{t.name}</Link></h3>
-                  <ul>
-                    {t.children.map((c) => (
-                      <li key={c.id}><Link href={`/shop/${c.slug}`}>{c.name}</Link></li>
-                    ))}
-                  </ul>
-                  <Link className="link" href={`/shop/${t.slug}`}>Shop all {t.name.toLowerCase()} →</Link>
-                </section>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* Featured */}
       {featured.length > 0 && (

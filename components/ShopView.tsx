@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Category, Product } from '@/lib/types';
 import { categoryTree, facetValues, filterProducts, parseShopQuery, productsInCategory } from '@/lib/catalog';
 import { ProductCard } from '@/components/ProductCard';
+import { FiltersPanel } from '@/components/FiltersPanel';
 
 type SP = Record<string, string | string[] | undefined>;
 
@@ -68,10 +69,7 @@ export function ShopView({
       )}
 
       <div className="shop-layout">
-        <details className="filters-panel" open>
-          <summary className="btn btn-secondary btn-block filters-toggle">
-            Filters{activeCount ? ` (${activeCount} on)` : ''}
-          </summary>
+        <FiltersPanel label={`Filters${activeCount ? ` (${activeCount} on)` : ''}`} startOpen={autoFocusSearch}>
           <form className="filters" action={basePath} method="get" role="search" aria-label="Search and filter products">
             <div className="field">
               <label htmlFor="q">Search</label>
@@ -156,7 +154,7 @@ export function ShopView({
               <Link href={basePath} className="link">Clear all filters</Link>
             )}
           </form>
-        </details>
+        </FiltersPanel>
 
         <section aria-labelledby="results-title">
           <div className="results-bar">

@@ -72,9 +72,16 @@ export function HeaderClient({
           className="menu-toggle"
           aria-expanded={mobileOpen}
           aria-controls="mobile-menu"
+          aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           onClick={() => setMobileOpen((o) => !o)}
         >
-          {mobileOpen ? 'Close' : 'Menu'}
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
+            {mobileOpen ? (
+              <path d="M6 6l12 12M18 6L6 18" />
+            ) : (
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            )}
+          </svg>
         </button>
         {logo}
         <nav className="main-nav" aria-label="Main" ref={navRef}>

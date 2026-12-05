@@ -1,21 +1,22 @@
 /* ============================================================
    RAAGI — global styles
-   Warm, earthy, calm. Contrast ratios noted are against --cream.
+   Calm, white background with warm brown accents.
+   Contrast ratios noted are against white (#fff).
    ============================================================ */
 
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
 
 :root {
-  --cream:      #faf6f0;  /* page background */
-  --linen:      #f2eadf;  /* alternate section */
+  --cream:      #ffffff;  /* page background (white) */
+  --linen:      #f6f3ef;  /* alternate sections, footer, hovers — a barely-warm off-white */
   --sand:       #d9c3a5;  /* decorative only, and focus ring on dark */
-  --clay:       #8b5e3c;  /* accent text/links — 5.2:1 */
+  --clay:       #8b5e3c;  /* accent text/links — 5.6:1 */
   --cocoa:      #5c3d2e;  /* primary buttons (white text 9.7:1) */
   --bark:       #3a2a21;  /* dark sections */
-  --espresso:   #2e211a;  /* body text — 14:1 */
-  --text-soft:  #5e4b3f;  /* secondary text — 7.7:1 */
-  --text-muted: #75604f;  /* captions — 5.5:1 */
+  --espresso:   #2e211a;  /* body text — 15:1 */
+  --text-soft:  #5e4b3f;  /* secondary text — 8.3:1 */
+  --text-muted: #75604f;  /* captions — 6:1 */
   --line:       rgba(46, 33, 26, .16);
   --white:      #ffffff;
   --ok:         #3f6b3a;
@@ -117,9 +118,11 @@ p + p { margin-top: .8em; }
   border-radius: 11px; background: var(--cocoa); color: var(--white); font-size: 12px; margin-left: 4px;
 }
 .menu-toggle {
-  display: none; background: none; border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 8px 12px; cursor: pointer; font-weight: 500;
+  display: none; background: none; border: none; border-radius: var(--radius);
+  width: 44px; height: 44px; padding: 0; cursor: pointer; place-items: center; margin-left: -10px;
 }
+.menu-toggle svg { stroke: var(--espresso); stroke-width: 1.8; stroke-linecap: round; fill: none; }
+.menu-toggle:hover { background: var(--linen); }
 .mobile-menu { border-top: 1px solid var(--line); padding: 12px var(--gutter) 20px; }
 .mobile-menu ul { list-style: none; padding: 0; display: grid; gap: 4px; }
 .mobile-menu a { display: block; padding: 12px 4px; font-size: 18px; text-decoration: none; border-bottom: 1px solid var(--line); }
@@ -127,9 +130,13 @@ p + p { margin-top: .8em; }
 @media (max-width: 1080px) {
   .header-inner { grid-template-columns: auto 1fr auto; gap: 16px; }
   .main-nav { display: none; }
-  .menu-toggle { display: inline-block; }
-  .logo { justify-self: start; }
+  .menu-toggle { display: inline-grid; }
+  .logo { justify-self: center; }
   .header-actions .hide-sm { display: none; }
+}
+@media (max-width: 600px) {
+  .header-inner { height: 64px; }
+  .logo img { height: 42px; }
 }
 
 /* ── Buttons ────────────────────────────────────────────── */
@@ -144,7 +151,7 @@ p + p { margin-top: .8em; }
 .btn-secondary { background: transparent; color: var(--espresso); border-color: var(--espresso); }
 .btn-secondary:hover { background: var(--espresso); color: var(--white); }
 .btn-light { background: var(--cream); color: var(--espresso); }
-.btn-light:hover { background: var(--white); }
+.btn-light:hover { background: var(--linen); }
 .btn-danger { background: transparent; color: var(--error); border-color: var(--error); }
 .btn-small { min-height: 38px; padding: 6px 14px; font-size: 14px; }
 .btn-block { width: 100%; }
@@ -179,7 +186,7 @@ p + p { margin-top: .8em; }
 .value p { color: var(--text-soft); font-size: 15px; }
 .value svg { width: 36px; height: 36px; stroke: var(--clay); fill: none; stroke-width: 1.6; }
 @media (max-width: 900px) { .values-grid { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 520px) { .values-grid { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .values-grid { gap: 22px 16px; } .value p { font-size: 14px; } }
 
 /* ── Split layout ───────────────────────────────────────── */
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
@@ -221,6 +228,18 @@ p + p { margin-top: .8em; }
 .stock-ok { color: var(--ok); }
 .stock-low { color: var(--warn); }
 .stock-out { color: var(--error); }
+/* Phones: two products per row, slightly tighter cards. */
+@media (max-width: 600px) {
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .pc-body { padding: 10px 12px 14px; gap: 4px; }
+  .pc-name { font-size: 16px; }
+  .pc-summary { display: none; }
+  .pc-foot { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .price { font-size: 15px; }
+  .stock { font-size: 13px; }
+  .pc-badges { top: 8px; left: 8px; flex-wrap: wrap; }
+  .badge { font-size: 12px; padding: 2px 8px; }
+}
 
 /* ── Page header & breadcrumbs ──────────────────────────── */
 .page-head { padding: 48px 0 28px; border-bottom: 1px solid var(--line); margin-bottom: 36px; }
@@ -249,13 +268,11 @@ p + p { margin-top: .8em; }
 .results-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
 .filters-toggle { display: none; }
 @media (max-width: 900px) {
-  .shop-layout { grid-template-columns: 1fr; }
-  .filters-toggle { display: block; }
-  .filters-panel:not([open]) > .filters { display: none; }
+  .shop-layout { grid-template-columns: 1fr; gap: 20px; }
+  .filters-toggle { display: flex; }
+  .filters-panel:not(.is-open) .filters-body { display: none; }
+  .filters-panel.is-open .filters-body { margin-top: 18px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-lg); }
 }
-.filters-panel > summary { list-style: none; }
-.filters-panel > summary::-webkit-details-marker { display: none; }
-@media (min-width: 901px) { .filters-panel > summary { display: none; } }
 
 /* ── Forms ──────────────────────────────────────────────── */
 .form { display: grid; gap: 18px; max-width: 560px; }
@@ -374,15 +391,6 @@ tr:last-child td { border-bottom: none; }
 .faq-item { border-bottom: 1px solid var(--line); }
 .faq-item summary { padding: 16px 0; cursor: pointer; font-weight: 600; font-size: 18px; }
 .faq-item p { padding-bottom: 16px; }
-
-/* ── Shop-by-category columns (home) ────────────────────── */
-/* Open layout: no boxes or divider lines, just a heading and a calm list of links. */
-.category-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 40px 80px; }
-.category-columns h3 { font-size: 30px; margin-bottom: 18px; }
-.category-columns h3 a { text-decoration: none; }
-.category-columns ul { list-style: none; padding: 0; margin-bottom: 22px; display: grid; gap: 14px; }
-.category-columns li a { text-decoration: none; font-size: 18px; color: var(--text-soft); }
-.category-columns li a:hover { color: var(--clay); text-decoration: underline; text-underline-offset: 4px; }
 
 /* ── Blog ───────────────────────────────────────────────── */
 .blog-grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 28px; }
