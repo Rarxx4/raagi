@@ -282,7 +282,7 @@ p + p { margin-top: .8em; }
 .field label, .label { font-weight: 600; font-size: 15px; }
 .hint { font-size: 14px; color: var(--text-muted); }
 input[type='text'], input[type='email'], input[type='password'], input[type='search'], input[type='number'],
-input[type='tel'], input[type='url'], input[type='datetime-local'], select, textarea {
+input[type='tel'], input[type='url'], input[type='datetime-local'], input[type='date'], input:not([type]), select, textarea {
   width: 100%; min-height: 48px; padding: 10px 14px; border: 1.5px solid #9c8a7c; border-radius: var(--radius); background: var(--white);
 }
 textarea { min-height: 120px; resize: vertical; }
