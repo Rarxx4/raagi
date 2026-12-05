@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import { getSessionUser } from '@/lib/auth';
-import { getShippingRates } from '@/lib/catalog';
+import { getDeliveryZones, getShippingRates } from '@/lib/catalog';
 import { createSupabaseServer } from '@/lib/supabase/server';
 import { CheckoutForm, type SavedAddress } from '@/components/CheckoutForm';
 
 export const metadata: Metadata = { title: 'Checkout', robots: { index: false } };
 
-export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ cancelled?: string }> }) {
-  const [{ cancelled }, user, rates] = await Promise.all([searchParams, getSessionUser(), getShippingRates()]);
+export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ cancelled?: string; order?: string }> }) {
+  const [{ cancelled, order }, user, rates, zones] = await Promise.all([searchParams, getSessionUser(), getShippingRates(), getDeliveryZones()]);
+  const cancelledOrderId = cancelled && order && /^[0-9a-f-]{36}$/i.test(order) ? order : null;
 
   let addresses: SavedAddress[] = [];
   if (user) {
@@ -41,7 +42,11 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
           Payment was not completed and you have not been charged. Your bag is saved — you can try again below.
         </p>
       )}
-      <CheckoutForm email={user?.email ?? ''} signedIn={!!user} addresses={addresses} countries={countries} regionByCountry={regionByCountry} />
+      <CheckoutForm
+        email={user?.email ?? ''} signedIn={!!user} addresses={addresses} countries={countries} regionByCountry={regionByCountry}
+        zones={zones.map((z) => ({ country: z.country, region_code: z.region_code, label: z.label, days_min: z.days_min, days_max: z.days_max }))}
+        cancelledOrderId={cancelledOrderId}
+      />
     </div>
   );
 }

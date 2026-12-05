@@ -42,6 +42,7 @@ export async function Footer() {
           <nav aria-labelledby="f-help">
             <h2 id="f-help">Policies</h2>
             <ul>
+              <li><Link href="/track">Track your order</Link></li>
               <li><Link href="/shipping-returns">Shipping &amp; returns</Link></li>
               <li><Link href="/store-policy">Store policy</Link></li>
               <li><Link href="/privacy">Privacy policy</Link></li>

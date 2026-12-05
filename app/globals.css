@@ -376,7 +376,24 @@ th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--li
 th { background: var(--linen); font-weight: 600; white-space: nowrap; }
 tr:last-child td { border-bottom: none; }
 .status { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; background: var(--linen); }
-.status-paid, .status-delivered, .status-shipped, .status-fulfilled { background: #e3efe0; color: #23401f; }
+.status-paid, .status-delivered, .status-shipped, .status-fulfilled, .status-out_for_delivery { background: #e3efe0; color: #23401f; }
+
+/* ── Order timeline ─────────────────────────────────────── */
+.eta { display: grid; gap: 2px; padding: 16px 18px; border-radius: var(--radius); background: var(--linen); }
+.eta-label { font-size: 14px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.eta strong { font-size: 20px; }
+.timeline { list-style: none; padding: 0; margin: 0; display: grid; }
+.timeline li { position: relative; display: grid; grid-template-columns: 32px 1fr; gap: 12px; padding-bottom: 18px; }
+.timeline li:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 30px; bottom: 0; width: 2px; background: var(--line); }
+.timeline li.is-done:not(:last-child)::before { background: var(--ok); }
+.tl-dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 700; border: 2px solid var(--line); background: var(--white); color: var(--white); }
+.is-done .tl-dot { background: var(--ok); border-color: var(--ok); }
+.timeline li[aria-current='step'] .tl-dot { box-shadow: 0 0 0 4px #e3efe0; }
+.tl-text { display: grid; padding-top: 4px; }
+.tl-label { font-weight: 600; }
+.is-todo .tl-label { color: var(--text-muted); font-weight: 500; }
+.tl-time { font-size: 14px; color: var(--text-muted); }
+.tl-notes { list-style: none; padding: 0; display: grid; gap: 8px; margin-top: 8px; }
 .status-needs_attention, .status-open { background: #fff1c7; color: #5a4200; }
 .status-cancelled, .status-refunded { background: #f5e2dd; color: #6e2318; }
 .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }

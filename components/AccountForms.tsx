@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react';
 import { updateName, saveAddress } from '@/app/account/actions';
 import type { FormState } from '@/app/actions/public';
+import { AU_STATES } from '@/lib/delivery';
 
 const INIT: FormState = { ok: false, message: '' };
 
@@ -49,8 +50,26 @@ export function AddressForm({ initial, onDone }: { initial?: AddressValues; onDo
       {f('fullName', 'Full name', { auto: 'name' })}
       {f('line1', 'Street address', { auto: 'address-line1' })}
       {f('line2', 'Apartment, suite, etc.', { auto: 'address-line2', optional: true })}
-      <div className="form-row">{f('city', 'Town / city', { auto: 'address-level2' })}{f('region', 'State / county', { auto: 'address-level1', optional: true })}</div>
-      <div className="form-row">{f('postalCode', 'Postcode / ZIP', { auto: 'postal-code' })}{f('country', 'Country code (e.g. US, GB)', { auto: 'country' })}</div>
+      <div className="form-row">
+        {f('city', 'Town / suburb', { auto: 'address-level2' })}
+        <div className="field">
+          <label htmlFor="a-region">State / territory</label>
+          <select id="a-region" name="region" defaultValue={(initial?.region ?? '').toUpperCase()} autoComplete="address-level1" aria-invalid={!!e.region} aria-describedby={e.region ? 'a-region-err' : undefined}>
+            <option value="">Choose…</option>
+            {AU_STATES.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
+          </select>
+          {e.region && <p id="a-region-err" className="field-error">{e.region}</p>}
+        </div>
+      </div>
+      <div className="form-row">
+        {f('postalCode', 'Postcode', { auto: 'postal-code' })}
+        <div className="field">
+          <label htmlFor="a-country">Country</label>
+          <select id="a-country" name="country" defaultValue={initial?.country ?? 'AU'} autoComplete="country">
+            <option value="AU">Australia</option>
+          </select>
+        </div>
+      </div>
       {f('phone', 'Phone', { auto: 'tel', optional: true })}
       <button className="btn btn-primary" disabled={pending}>{pending ? 'Saving…' : 'Save address'}</button>
     </form>

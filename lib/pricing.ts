@@ -31,6 +31,8 @@ export const quoteInputSchema = z.object({
     .optional()
     .nullable(),
   shippingRegion: z.string().trim().max(40).optional().nullable(),
+  /** This browser's own unpaid checkout, whose reserved items shouldn't count against it. */
+  pendingOrderId: z.uuid().optional().nullable(),
 });
 export type QuoteInput = z.infer<typeof quoteInputSchema>;
 
@@ -82,6 +84,20 @@ export async function buildQuote(input: QuoteInput): Promise<Quote & { discountI
       .in('id', [...merged.keys()]);
     if (error) throw new Error('Could not load cart items');
     rows = (data as unknown as VariantRow[]) ?? [];
+
+    // Subtract items other shoppers have reserved while they pay.
+    const { data: holds, error: holdsErr } = await db
+      .from('stock_holds')
+      .select('variant_id, quantity, order_id')
+      .in('variant_id', [...merged.keys()])
+      .gt('expires_at', new Date().toISOString());
+    if (holdsErr) throw new Error('Could not load stock');
+    const held = new Map<string, number>();
+    for (const h of holds ?? []) {
+      if (h.order_id === input.pendingOrderId) continue;
+      held.set(h.variant_id, (held.get(h.variant_id) ?? 0) + h.quantity);
+    }
+    rows = rows.map((r) => ({ ...r, stock: Math.max(0, r.stock - (held.get(r.id) ?? 0)) }));
   }
 
   const lines: QuoteLine[] = [];

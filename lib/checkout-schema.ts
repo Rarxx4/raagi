@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { AU_STATE_CODES } from '@/lib/delivery';
 
 /** Shared by the checkout form (client) and /api/checkout (server). The server always re-validates. */
-export const addressSchema = z.object({
+export const addressFields = z.object({
   fullName: z.string().trim().min(1, 'Enter the recipient’s full name.').max(100),
   line1: z.string().trim().min(1, 'Enter the street address.').max(200),
   line2: z.string().trim().max(200).optional().or(z.literal('')),
@@ -21,6 +22,20 @@ export const addressSchema = z.object({
     .optional()
     .or(z.literal('')),
 });
+
+/** Australia: the state is needed for the delivery estimate, and postcodes are 4 digits. */
+export function australianAddressRules(a: { country: string; region?: string; postalCode: string }, ctx: z.RefinementCtx) {
+  if (a.country === 'AU') {
+    if (!AU_STATE_CODES.includes((a.region ?? '').toUpperCase())) {
+      ctx.addIssue({ code: 'custom', path: ['region'], message: 'Choose your state or territory.' });
+    }
+    if (!/^\d{4}$/.test(a.postalCode)) {
+      ctx.addIssue({ code: 'custom', path: ['postalCode'], message: 'Enter a 4-digit postcode.' });
+    }
+  }
+}
+
+export const addressSchema = addressFields.superRefine(australianAddressRules);
 export type AddressInput = z.infer<typeof addressSchema>;
 
 export const checkoutSchema = z.object({
@@ -32,5 +47,7 @@ export const checkoutSchema = z.object({
   email: z.email('Enter a valid email address for your receipt.').max(254),
   address: addressSchema,
   saveAddress: z.boolean().optional(),
+  /** An earlier unpaid checkout from this browser, to cancel and un-reserve. */
+  replacesOrderId: z.uuid().optional().nullable(),
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;

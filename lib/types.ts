@@ -120,6 +120,7 @@ export type OrderStatus =
   | 'needs_attention'
   | 'fulfilled'
   | 'shipped'
+  | 'out_for_delivery'
   | 'delivered'
   | 'cancelled'
   | 'refunded';
@@ -130,6 +131,7 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   needs_attention: 'Needs attention',
   fulfilled: 'Packed',
   shipped: 'Shipped',
+  out_for_delivery: 'Out for delivery',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
   refunded: 'Refunded',

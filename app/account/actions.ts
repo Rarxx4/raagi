@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createSupabaseServer, createSupabaseAdmin } from '@/lib/supabase/server';
 import { getSessionUser } from '@/lib/auth';
-import { addressSchema } from '@/lib/checkout-schema';
+import { addressFields, australianAddressRules } from '@/lib/checkout-schema';
 import type { FormState } from '@/app/actions/public';
 
 async function mustUser() {
@@ -25,7 +25,7 @@ export async function updateName(_: FormState, form: FormData): Promise<FormStat
 
 export async function saveAddress(_: FormState, form: FormData): Promise<FormState> {
   const user = await mustUser();
-  const parsed = addressSchema.extend({ label: z.string().trim().max(40).optional() }).safeParse(Object.fromEntries(form));
+  const parsed = addressFields.extend({ label: z.string().trim().max(40).optional() }).superRefine(australianAddressRules).safeParse(Object.fromEntries(form));
   if (!parsed.success) {
     return { ok: false, message: 'Please check the highlighted fields.', errors: Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])) };
   }

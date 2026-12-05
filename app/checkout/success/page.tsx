@@ -35,7 +35,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  const paid = ['paid', 'fulfilled', 'shipped', 'delivered'].includes(order.status);
+  const paid = ['paid', 'fulfilled', 'shipped', 'out_for_delivery', 'delivered'].includes(order.status);
   const pending = order.status === 'pending_payment';
   const maskedEmail = order.email ? order.email.replace(/^(.).*(@.*)$/, '$1•••$2') : '';
 
@@ -70,6 +70,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
           ))}
         </ul>
         <p><strong>Total:</strong> {formatMoney(order.total_cents, order.currency)}</p>
+        {paid && <p>You can follow your delivery any time on <Link className="link" href="/track">Track your order</Link> using order #{order.order_number} and your email.</p>}
         <p><Link href="/shop" className="btn btn-secondary">Continue shopping</Link> <Link href="/account/orders" className="link" style={{ marginLeft: 12 }}>View your orders</Link></p>
       </div>
     </div>

@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { cart } from '@/lib/cart-store';
+import { pendingOrder } from '@/lib/use-quote';
 
 /** Clears the bag once the server says the order is paid; while pending, re-checks a few times (no visual flashing). */
 export function PaymentStatusWatcher({ pending, paid }: { pending: boolean; paid: boolean }) {
@@ -12,6 +13,7 @@ export function PaymentStatusWatcher({ pending, paid }: { pending: boolean; paid
     if (paid) {
       cart.clear();
       sessionStorage.removeItem('raagi.discount.v1');
+      pendingOrder.clear();
     }
   }, [paid]);
 

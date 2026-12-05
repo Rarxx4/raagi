@@ -9,6 +9,8 @@ import { env } from '@/lib/env';
 import { isSameOrigin, clientIp, logError } from '@/lib/security';
 import { rateLimit, LIMITS } from '@/lib/rate-limit';
 import type { ShippingRate } from '@/lib/types';
+import { STOCK_HOLD_MINUTES } from '@/lib/delivery';
+import { releasePendingOrder } from '@/lib/orders';
 
 /**
  * Creates a pending order from SERVER-computed prices and opens a Stripe-hosted
@@ -30,8 +32,15 @@ export async function POST(req: Request) {
   const input = parsed.data;
   const user = await getSessionUser();
   const db = createSupabaseAdmin();
+  let createdOrderId: string | null = null;
 
   try {
+    // An earlier unpaid attempt from this browser (e.g. the shopper came back from the
+    // payment page): close it so its reserved items don't count against this order.
+    if (input.replacesOrderId) {
+      await releasePendingOrder(db, input.replacesOrderId, (id) => stripe().checkout.sessions.expire(id));
+    }
+
     // Shipping region comes from the delivery country — not from the browser's estimate.
     const { data: rates } = await db.from('shipping_rates').select('*').eq('is_active', true).order('sort_order');
     const rate = ((rates as ShippingRate[]) ?? []).find((r) => r.countries.includes(input.address.country));
@@ -77,6 +86,7 @@ export async function POST(req: Request) {
       .select('id, order_number')
       .single();
     if (orderErr || !order) throw orderErr ?? new Error('order insert failed');
+    createdOrderId = order.id;
 
     const { error: itemsErr } = await db.from('order_items').insert(
       quote.lines.map((l) => ({
@@ -92,6 +102,15 @@ export async function POST(req: Request) {
       })),
     );
     if (itemsErr) throw itemsErr;
+
+    // Reserve the items while the shopper pays, so nobody else can buy the last one meanwhile.
+    const { data: holdProblem, error: holdErr } = await db.rpc('hold_stock', { p_order_id: order.id, p_minutes: STOCK_HOLD_MINUTES });
+    if (holdErr) throw holdErr;
+    if (holdProblem) {
+      await db.from('orders').update({ status: 'cancelled', attention_reason: 'Stock reserved by another shopper' }).eq('id', order.id);
+      const fresh = await buildQuote({ lines: input.lines, discountCode: input.discountCode, shippingRegion: rate.region });
+      return NextResponse.json({ error: `${holdProblem} Please review your bag.`, quote: publicQuote(fresh) }, { status: 409 });
+    }
 
     // Optionally save the address to the signed-in customer's account (RLS-scoped insert by user id).
     if (user && input.saveAddress) {
@@ -151,9 +170,9 @@ export async function POST(req: Request) {
           },
         },
       ],
-      expires_at: Math.floor(Date.now() / 1000) + 60 * 30,
+      expires_at: Math.floor(Date.now() / 1000) + 60 * STOCK_HOLD_MINUTES, // same length as the stock hold
       success_url: `${env.siteUrl}/checkout/success?order=${order.id}`,
-      cancel_url: `${env.siteUrl}/checkout?cancelled=1`,
+      cancel_url: `${env.siteUrl}/checkout?cancelled=1&order=${order.id}`,
     });
 
     if (session.amount_total != null && session.amount_total !== quote.totalCents) {
@@ -164,9 +183,14 @@ export async function POST(req: Request) {
     }
 
     await db.from('orders').update({ stripe_session_id: session.id }).eq('id', order.id);
-    return NextResponse.json({ url: session.url });
+    return NextResponse.json({ url: session.url, orderId: order.id });
   } catch (e) {
     logError('checkout', e);
+    if (createdOrderId) {
+      // Don't keep items reserved for a checkout that never opened.
+      await db.from('stock_holds').delete().eq('order_id', createdOrderId);
+      await db.from('orders').update({ status: 'cancelled' }).eq('id', createdOrderId).eq('status', 'pending_payment');
+    }
     return NextResponse.json({ error: 'We could not start checkout. You have not been charged. Please try again.' }, { status: 500 });
   }
 }

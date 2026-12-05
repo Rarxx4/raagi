@@ -1,6 +1,7 @@
 import 'server-only';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 import { logError } from '@/lib/security';
+import type { DeliveryZone } from '@/lib/delivery';
 import { sizeSort, type BlogPost, type Category, type Product, type ShippingRate } from '@/lib/types';
 
 /**
@@ -40,7 +41,21 @@ export async function getActiveProducts(): Promise<Product[]> {
     .select(PRODUCT_SELECT)
     .eq('is_active', true)
     .order('created_at', { ascending: false }));
-  return ((data as Product[]) ?? []).map(tidy);
+  return withHolds(((data as Product[]) ?? []).map(tidy));
+}
+
+/**
+ * Shows *available* stock: items other shoppers have reserved while paying are
+ * subtracted, so a size reads "Out of stock" while the last one is on hold.
+ */
+async function withHolds(products: Product[]): Promise<Product[]> {
+  const { data } = logged('stockHeld', await createSupabaseAdmin().from('stock_held').select('variant_id, held'));
+  if (!data?.length) return products;
+  const held = new Map((data as { variant_id: string; held: number }[]).map((h) => [h.variant_id, h.held]));
+  return products.map((p) => ({
+    ...p,
+    product_variants: p.product_variants.map((v) => ({ ...v, stock: Math.max(0, v.stock - (held.get(v.id) ?? 0)) })),
+  }));
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
@@ -50,7 +65,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     .eq('slug', slug)
     .eq('is_active', true)
     .maybeSingle());
-  return data ? tidy(data as Product) : null;
+  return data ? (await withHolds([tidy(data as Product)]))[0] : null;
 }
 
 export async function getShippingRates(): Promise<ShippingRate[]> {
@@ -60,6 +75,15 @@ export async function getShippingRates(): Promise<ShippingRate[]> {
     .eq('is_active', true)
     .order('sort_order'));
   return (data as ShippingRate[]) ?? [];
+}
+
+export async function getDeliveryZones(): Promise<DeliveryZone[]> {
+  const { data } = logged('getDeliveryZones', await createSupabaseAdmin()
+    .from('delivery_zones')
+    .select('*')
+    .eq('is_active', true)
+    .order('sort_order'));
+  return (data as DeliveryZone[]) ?? [];
 }
 
 // ── Blog (published posts only) ────────────────────────────

@@ -147,6 +147,7 @@ export function HeaderClient({
             <li><Link href="/shop?focus=search">Search</Link></li>
             <li><Link href={accountHref}>{accountLabel}</Link></li>
             <li><Link href="/wishlist">Wishlist</Link></li>
+            <li><Link href="/track">Track your order</Link></li>
             {showAdmin && <li><Link href="/admin">Admin</Link></li>}
           </ul>
         </nav>

@@ -39,9 +39,10 @@ from (values
 cross join (select id from public.categories where slug = 'men') p;
 
 -- ── Shipping (placeholders) ──
+-- Australia only. (Migration 0003 also adds this rate and the per-state delivery times.)
 insert into public.shipping_rates (region, label, countries, price_cents, free_over_cents, est_days_min, est_days_max, sort_order) values
-  ('domestic',      '[PLACEHOLDER] Domestic standard',  '{US}',              600, 10000, 3, 6,  1),
-  ('international', '[PLACEHOLDER] International',      '{CA,GB,AU,IE,NZ}', 1800, null,  7, 14, 2);
+  ('au-standard', '[PLACEHOLDER] Standard delivery (Australia)', '{AU}', 1000, 10000, 2, 10, 0)
+on conflict (region) do nothing;
 
 -- ── Products ──
 with cat as (select slug, id from public.categories)

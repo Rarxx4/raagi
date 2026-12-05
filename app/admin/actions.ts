@@ -8,6 +8,8 @@ import { requireStaff } from '@/lib/auth';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 import { audit } from '@/lib/audit';
 import { CONTENT_KEYS, type ContentKey } from '@/lib/content-defaults';
+import { CARRIERS, defaultTrackingUrl } from '@/lib/delivery';
+import { addEvent, notifyCustomer } from '@/lib/orders';
 
 /**
  * Every admin action:
@@ -274,31 +276,74 @@ const STATUS_FLOW: Record<string, string[]> = {
   paid: ['fulfilled', 'shipped', 'refunded'],
   needs_attention: ['paid', 'refunded', 'cancelled'],
   fulfilled: ['shipped', 'refunded'],
-  shipped: ['delivered', 'refunded'],
+  shipped: ['out_for_delivery', 'delivered', 'refunded'],
+  out_for_delivery: ['delivered', 'refunded'],
   delivered: ['refunded'],
   pending_payment: ['cancelled'],
   cancelled: [],
   refunded: [],
 };
 
+const isoDay = z.string().trim().refine((s) => s === '' || /^\d{4}-\d{2}-\d{2}$/.test(s), 'Use a date');
+const orderUpdateSchema = z.object({
+  status: z.string().trim().max(30),
+  carrier: z.union([z.literal(''), z.enum(CARRIERS.map((c) => c.id) as [string, ...string[]])]),
+  tracking_number: str(60).regex(/^[A-Za-z0-9 -]*$/, 'Tracking number: letters, numbers, spaces and dashes only'),
+  tracking_url: str(500).refine((s) => s === '' || /^https:\/\/[^\s]+$/.test(s), 'Tracking link must start with https://'),
+  est_from: isoDay,
+  est_to: isoDay,
+  note: str(500),
+});
+
 export async function updateOrder(form: FormData) {
   const user = await requireStaff('orders:write');
   const id = z.uuid().parse(form.get('id'));
   const path = `/admin/orders/${id}`;
-  const status = String(form.get('status') ?? '');
-  const tracking = str(300).parse(form.get('tracking_info') ?? '');
+  const parsed = orderUpdateSchema.safeParse({
+    status: form.get('status') ?? '',
+    carrier: form.get('carrier') ?? '',
+    tracking_number: form.get('tracking_number') ?? '',
+    tracking_url: form.get('tracking_url') ?? '',
+    est_from: form.get('est_from') ?? '',
+    est_to: form.get('est_to') ?? '',
+    note: form.get('note') ?? '',
+  });
+  if (!parsed.success) back(path, firstIssue(parsed.error!), true);
+  const d = parsed.data!;
+  if (d.est_from && d.est_to && d.est_to < d.est_from) back(path, 'The estimated delivery “to” date must be on or after the “from” date.', true);
+
   const db = createSupabaseAdmin();
-  const { data: o } = await db.from('orders').select('status, tracking_info').eq('id', id).single();
+  const { data: o } = await db.from('orders').select('status').eq('id', id).single();
   if (!o) back('/admin/orders', 'Order not found.', true);
 
-  const patch: Record<string, unknown> = { tracking_info: tracking || null, updated_at: new Date().toISOString() };
-  if (status && status !== o!.status) {
-    if (!STATUS_FLOW[o!.status]?.includes(status)) back(path, `Cannot change status from ${o!.status} to ${status}.`, true);
-    patch.status = status;
+  const now = new Date().toISOString();
+  const trackingNumber = d.tracking_number.trim() || null;
+  const patch: Record<string, unknown> = {
+    carrier: d.carrier || null,
+    tracking_number: trackingNumber,
+    tracking_url: d.tracking_url || defaultTrackingUrl(d.carrier || null, trackingNumber),
+    est_delivery_from: d.est_from || null,
+    est_delivery_to: d.est_to || d.est_from || null,
+    updated_at: now,
+  };
+
+  const changed = !!d.status && d.status !== o!.status;
+  if (changed) {
+    if (!STATUS_FLOW[o!.status]?.includes(d.status)) back(path, `Cannot change status from ${o!.status} to ${d.status}.`, true);
+    if (d.status === 'shipped' && !trackingNumber) back(path, 'Add the courier and tracking number before marking the order as shipped.', true);
+    patch.status = d.status;
+    if (d.status === 'delivered') patch.delivered_at = now;
   }
-  await db.from('orders').update(patch).eq('id', id);
-  await audit(user, 'order.update', 'order', id, { from: o!.status, to: patch.status ?? o!.status, tracking: tracking || null });
-  back(path, 'Order updated.');
+
+  const { error } = await db.from('orders').update(patch).eq('id', id);
+  if (error) back(path, 'Could not update the order.', true);
+
+  if (changed) await addEvent(db, id, d.status, d.note || null, user.id);
+  else if (d.note) await addEvent(db, id, 'note', d.note, user.id);
+
+  await audit(user, 'order.update', 'order', id, { from: o!.status, to: patch.status ?? o!.status, carrier: patch.carrier, tracking: trackingNumber, note: d.note || null });
+  if (changed) await notifyCustomer(db, id); // shipped / out for delivery / delivered / confirmed → one email each
+  back(path, changed ? 'Order updated — the customer can see the new step.' : 'Order details saved.');
 }
 
 // ── Discounts (owner) ──────────────────────────────────────
@@ -386,6 +431,26 @@ export async function saveShippingRate(form: FormData) {
   await audit(user, id ? 'shipping.update' : 'shipping.create', 'shipping_rate', id || d.region, row);
   revalidatePath('/', 'layout');
   back('/admin/shipping', 'Shipping rate saved.');
+}
+
+export async function saveDeliveryZone(form: FormData) {
+  const user = await requireStaff('content:write');
+  const parsed = z
+    .object({
+      id: z.uuid(),
+      label: str(80).min(1, 'Name is required'),
+      days_min: z.coerce.number().int().min(0).max(60),
+      days_max: z.coerce.number().int().min(0).max(60),
+      is_active: bool,
+    })
+    .safeParse(Object.fromEntries(form));
+  if (!parsed.success) back('/admin/shipping', firstIssue(parsed.error!), true);
+  const d = parsed.data!;
+  const row = { label: d.label, days_min: d.days_min, days_max: Math.max(d.days_min, d.days_max), is_active: d.is_active };
+  const { error } = await createSupabaseAdmin().from('delivery_zones').update(row).eq('id', d.id);
+  if (error) back('/admin/shipping', 'Could not save the delivery times.', true);
+  await audit(user, 'delivery_zone.update', 'delivery_zone', d.id, row);
+  back('/admin/shipping', `Delivery times for ${d.label} saved.`);
 }
 
 // ── Support ────────────────────────────────────────────────

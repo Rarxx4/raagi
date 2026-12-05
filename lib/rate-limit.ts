@@ -61,4 +61,5 @@ export const LIMITS = {
   discountCheck: { limit: 15, window: 10 * 60 },
   contact: { limit: 5, window: 60 * 60 },
   newsletter: { limit: 5, window: 60 * 60 },
+  trackOrder: { limit: 10, window: 15 * 60 },
 } as const;

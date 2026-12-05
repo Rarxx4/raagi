@@ -100,16 +100,25 @@ Go to **Admin → Blog → Write a post**. Enter a title, URL slug, short summar
 
 ## 6. How an item becomes a paid order
 
-1. **Product page → bag.** The bag stores only *variant ID and quantity* in the browser.
-2. **Bag.** On every change, the browser asks `/api/cart/quote`. The server reads prices, stock, discount rules and shipping rates from the database and returns the totals. Prices from the browser are never used.
-3. **Delivery details.** The shopper enters an address, or picks a saved one. `/api/checkout` re-validates everything:
+1. **Product page → bag.** The bag stores only *variant ID and quantity* in the browser. Adding to the bag does **not** reduce stock.
+2. **Bag.** On every change, the browser asks `/api/cart/quote`. The server reads prices, *available* stock (stock minus other shoppers' active holds), discount rules and shipping rates from the database and returns the totals. Prices from the browser are never used.
+3. **Delivery details.** The shopper enters an Australian address (state dropdown, 4-digit postcode) and sees an estimated delivery date for their state. `/api/checkout` re-validates everything:
    - It picks the shipping rate from the delivery country.
    - It recomputes the quote, and stops if stock or prices changed.
    - It creates a `pending_payment` order with a price snapshot.
+   - **Stock hold:** `hold_stock` reserves the items for **30 minutes** (Stripe's shortest checkout session), so nobody else can buy the last one while this shopper pays. Product pages show held items as unavailable. Coming back from Stripe without paying frees the hold straight away; otherwise it expires on its own.
    - It opens a **Stripe-hosted Checkout** with those exact server prices. Card details are entered only on Stripe and never reach Raagi.
-4. **Stripe → webhook.** Stripe calls `/api/stripe/webhook`. The signature is verified, and duplicate events are ignored. The database function `confirm_order_payment` then checks that the paid amount, currency and session match the order. It locks and decrements stock, counts the discount use, and marks the order **paid**. If anything doesn't match, the order becomes **needs attention** for staff to review.
+4. **Stripe → webhook.** Stripe calls `/api/stripe/webhook`. The signature is verified, and duplicate events are ignored. The database function `confirm_order_payment` checks that the paid amount, currency and session match the order, and that no *other* shopper holds the items. It locks and decrements stock, releases the hold, counts the discount use, marks the order **paid** and starts the timeline. If anything doesn't match, the order becomes **needs attention** for staff to review. The delivery estimate is set from the customer's state, and the "order confirmed" email is sent.
 5. **Confirmation page.** This page only *displays* the status stored in the database, so visiting it proves nothing. It clears the bag once the order is paid.
-6. **Admin → Orders.** Staff move the order through Packed → Shipped → Delivered and add tracking info. Refunds are made in the Stripe Dashboard and then recorded here.
+6. **Admin → Orders → an order.** Staff move it through **Packed → Shipped → Out for delivery → Delivered**:
+   - Choose the courier (Australia Post, StarTrack, Sendle, Aramex, CouriersPlease, DHL or Other) and enter the tracking number. The tracking link is filled in automatically.
+   - Adjust the estimated delivery dates if needed, and optionally add a note the customer will see.
+   - Each step is recorded with its time. Customers see the timeline on **Account → Orders** or, without an account, on **/track** (order number + email). They get an email when the order is confirmed, shipped, out for delivery and delivered (if email is set up).
+   - Refunds are made in the Stripe Dashboard and then recorded here.
+
+**Delivery estimates:** **Admin → Shipping → Delivery times by state** holds the business days from payment to delivery for each state. The starting values are placeholders: set them from where you dispatch.
+
+**Couriers:** Shiprocket only ships from India. For Australian deliveries, use Australia Post (MyPost Business), Sendle, StarTrack or a platform such as Shippit. Updates are entered in the admin for now. An automatic feed from one courier can be added later.
 
 ## 7. Environment variables
 
@@ -121,7 +130,8 @@ Go to **Admin → Blog → Write a post**. Enter a title, URL slug, short summar
 | `SUPABASE_SERVICE_ROLE_KEY` | **Secret.** Server only. Bypasses RLS. |
 | `STRIPE_SECRET_KEY` | **Secret.** `sk_test_…`, then `sk_live_…` |
 | `STRIPE_WEBHOOK_SECRET` | **Secret.** `whsec_…` |
-| `NEXT_PUBLIC_CURRENCY` | e.g. `usd`, a placeholder until confirmed |
+| `NEXT_PUBLIC_CURRENCY` | `aud` (Australian dollars) |
+| `RESEND_API_KEY` / `EMAIL_FROM` | Optional. Order emails via resend.com; `EMAIL_FROM` like `Raagi <orders@yourdomain.com>` on a domain verified in Resend |
 | `SUPABASE_DB_URL` | **Secret.** Only on your computer, for `npm run db:setup`. Don't add it to Vercel. |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Recommended in production so rate limits are shared across servers |
 

@@ -3,9 +3,12 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCart, cart } from '@/lib/cart-store';
-import { useQuote } from '@/lib/use-quote';
+import { useQuote, pendingOrder } from '@/lib/use-quote';
 import { CheckoutSteps } from '@/components/CheckoutSteps';
 import { OrderSummary } from '@/components/OrderSummary';
+import { AU_STATES, estimateWindow, findZone, formatWindow, todayInAustralia, type DeliveryZone } from '@/lib/delivery';
+
+type ZoneLite = Pick<DeliveryZone, 'country' | 'region_code' | 'label' | 'days_min' | 'days_max'>;
 
 export type SavedAddress = {
   id: string;
@@ -35,12 +38,16 @@ export function CheckoutForm({
   addresses,
   countries,
   regionByCountry,
+  zones,
+  cancelledOrderId,
 }: {
   email: string;
   signedIn: boolean;
   addresses: SavedAddress[];
   countries: string[];
   regionByCountry: Record<string, string>;
+  zones: ZoneLite[];
+  cancelledOrderId: string | null;
 }) {
   const lines = useCart();
   const [discountCode, setDiscountCode] = useState<string | null>(null);
@@ -58,8 +65,27 @@ export function CheckoutForm({
 
   useEffect(() => setDiscountCode(sessionStorage.getItem('raagi.discount.v1')), []);
 
+  // Back from the payment page without paying: free the items reserved for that attempt.
+  const [released, setReleased] = useState(!cancelledOrderId);
+  useEffect(() => {
+    if (!cancelledOrderId) return;
+    fetch('/api/checkout/release', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId: cancelledOrderId }),
+    })
+      .catch(() => {})
+      .finally(() => {
+        if (pendingOrder.get() === cancelledOrderId) pendingOrder.clear();
+        setReleased(true);
+      });
+  }, [cancelledOrderId]);
+
   // Estimate shipping from the chosen country; the server re-derives it on submit.
-  const { quote, error: quoteError } = useQuote(lines, discountCode, regionByCountry[addr.country] ?? null);
+  const { quote, error: quoteError } = useQuote(released ? lines : [], discountCode, regionByCountry[addr.country] ?? null);
+  const isAU = addr.country === 'AU';
+  const zone = findZone(zones, addr.country, addr.region);
+  const estimate = zone ? (() => { const w = estimateWindow(todayInAustralia(), zone); return formatWindow(w.from, w.to); })() : null;
   const hasIssues = !!quote && quote.issues.length > 0;
 
   const field = (name: keyof typeof EMPTY_ADDR) => ({
@@ -87,10 +113,18 @@ export function CheckoutForm({
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lines, discountCode, email, address: addr, saveAddress: signedIn && savedId === 'new' && saveAddress }),
+        body: JSON.stringify({
+          lines,
+          discountCode,
+          email,
+          address: addr,
+          saveAddress: signedIn && savedId === 'new' && saveAddress,
+          replacesOrderId: pendingOrder.get(),
+        }),
       });
       const data = await res.json();
       if (res.ok && data.url) {
+        if (data.orderId) pendingOrder.set(data.orderId);
         window.location.assign(data.url); // Stripe-hosted payment page
         return;
       }
@@ -172,10 +206,25 @@ export function CheckoutForm({
             <div className="field"><label htmlFor="addr-line2">Apartment, suite, etc. (optional)</label><input {...field('line2')} autoComplete="address-line2" /></div>
             <div className="form-row">
               <div className="field"><label htmlFor="addr-city">Town / city</label><input {...field('city')} autoComplete="address-level2" />{err('address.city')}</div>
-              <div className="field"><label htmlFor="addr-region">State / county (optional)</label><input {...field('region')} autoComplete="address-level1" /></div>
+              {isAU ? (
+                <div className="field">
+                  <label htmlFor="addr-region">State / territory</label>
+                  <select {...field('region')} autoComplete="address-level1">
+                    <option value="">Choose…</option>
+                    {AU_STATES.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
+                  </select>
+                  {err('address.region')}
+                </div>
+              ) : (
+                <div className="field"><label htmlFor="addr-region">State / county (optional)</label><input {...field('region')} autoComplete="address-level1" /></div>
+              )}
             </div>
             <div className="form-row">
-              <div className="field"><label htmlFor="addr-postalCode">Postcode / ZIP</label><input {...field('postalCode')} autoComplete="postal-code" />{err('address.postalCode')}</div>
+              <div className="field">
+                <label htmlFor="addr-postalCode">{isAU ? 'Postcode' : 'Postcode / ZIP'}</label>
+                <input {...field('postalCode')} autoComplete="postal-code" inputMode={isAU ? 'numeric' : undefined} maxLength={isAU ? 4 : 20} />
+                {err('address.postalCode')}
+              </div>
               <div className="field">
                 <label htmlFor="addr-country">Country</label>
                 <select {...field('country')} autoComplete="country">
@@ -207,7 +256,12 @@ export function CheckoutForm({
             <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 6, fontSize: 15 }}>
               {quote.lines.map((l) => <li key={l.variantId}>{l.quantity} × {l.name} ({l.size}, {l.color})</li>)}
             </ul>
-            <p className="hint">Shipping shown is an estimate; it is confirmed from your delivery country when you continue.</p>
+            {estimate ? (
+              <p><strong>Estimated delivery:</strong> {estimate} <span className="hint">({zone!.label}, business days)</span></p>
+            ) : (
+              isAU && <p className="hint">Choose your state to see an estimated delivery date.</p>
+            )}
+            <p className="hint">Shipping shown is an estimate; it is confirmed from your delivery address when you continue.</p>
             {hasIssues && <p className="notice notice-warn">Some items changed. <Link className="link" href="/cart">Review your bag</Link> before paying.</p>}
           </OrderSummary>
         )}

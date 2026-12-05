@@ -5,6 +5,8 @@ import { requireUser } from '@/lib/auth';
 import { createSupabaseServer } from '@/lib/supabase/server';
 import { formatMoney } from '@/lib/money';
 import { ORDER_STATUS_LABEL, type OrderStatus } from '@/lib/types';
+import { buildTrackingView, type OrderEvent } from '@/lib/delivery';
+import { OrderTimeline } from '@/components/OrderTimeline';
 
 export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   await requireUser('/account/orders');
@@ -14,6 +16,8 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
   const supabase = await createSupabaseServer(); // RLS restricts to the signed-in user's own orders
   const { data: o } = await supabase.from('orders').select('*, order_items(*)').eq('id', id.data).maybeSingle();
   if (!o) notFound();
+  const { data: events } = await supabase.from('order_events').select('status, note, created_at').eq('order_id', o.id).order('created_at');
+  const view = buildTrackingView(o, (events as OrderEvent[]) ?? []);
   const m = (c: number) => formatMoney(c, o.currency);
   const addr = o.shipping_address as Record<string, string> | null;
 
@@ -22,6 +26,12 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
       <p><Link className="link" href="/account/orders">← All orders</Link></p>
       <h1>Order #{o.order_number}</h1>
       <p><span className={`status status-${o.status}`}>{ORDER_STATUS_LABEL[o.status as OrderStatus]}</span> · placed {new Date(o.created_at).toLocaleDateString('en', { dateStyle: 'long' })}</p>
+      {o.status !== 'pending_payment' && (
+        <section className="card" aria-labelledby="progress-h">
+          <h2 id="progress-h" style={{ fontSize: 20, marginBottom: 14 }}>Delivery progress</h2>
+          <OrderTimeline view={view} />
+        </section>
+      )}
       {o.tracking_info && <p className="notice"><strong>Tracking:</strong> {o.tracking_info}</p>}
       <div className="table-wrap">
         <table>

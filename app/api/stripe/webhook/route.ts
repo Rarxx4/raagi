@@ -5,6 +5,7 @@ import { env } from '@/lib/env';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 import { audit } from '@/lib/audit';
 import { logError } from '@/lib/security';
+import { setEstimate, notifyCustomer } from '@/lib/orders';
 
 /**
  * Stripe webhook — the ONLY place an order can become "paid".
@@ -54,6 +55,7 @@ export async function POST(req: Request) {
             .update({ status: 'cancelled', updated_at: new Date().toISOString() })
             .eq('id', orderId)
             .eq('status', 'pending_payment');
+          await db.from('stock_holds').delete().eq('order_id', orderId); // free the reserved items
         }
         break;
       }
@@ -74,7 +76,8 @@ async function confirmPaid(session: Stripe.Checkout.Session) {
   if (!orderId) throw new Error(`session ${session.id} has no order_id`);
 
   const shipping = session.collected_information?.shipping_details ?? null;
-  const { data: status, error } = await createSupabaseAdmin().rpc('confirm_order_payment', {
+  const db = () => createSupabaseAdmin();
+  const { data: status, error } = await db().rpc('confirm_order_payment', {
     p_order_id: orderId,
     p_session_id: session.id,
     p_payment_intent: typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id ?? null,
@@ -87,5 +90,11 @@ async function confirmPaid(session: Stripe.Checkout.Session) {
 
   if (status === 'needs_attention') {
     await audit(null, 'order.needs_attention', 'order', orderId, { session: session.id });
+  }
+  if (status === 'paid' || status === 'needs_attention') {
+    // Both are safe to repeat on a webhook retry: the estimate is only set once,
+    // and each status is emailed at most once.
+    await setEstimate(db(), orderId, { onlyIfEmpty: true });
+    await notifyCustomer(db(), orderId);
   }
 }
