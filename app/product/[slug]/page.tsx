@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getCategories, getProductBySlug, getShippingRates } from '@/lib/catalog';
-import { formatMoney } from '@/lib/money';
+import { CURRENCY, formatMoney } from '@/lib/money';
+import { breadcrumbLd, cleanDescription, JsonLd, SITE_NAME, siteUrl } from '@/lib/seo';
 import { Gallery } from '@/components/Gallery';
 import { BuyBox } from '@/components/BuyBox';
 import { inline } from '@/components/RichText';
@@ -11,7 +12,17 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProductBySlug((await params).slug);
-  return p ? { title: p.name, description: p.summary ?? undefined } : { title: 'Product not found' };
+  if (!p) return { title: 'Product not found', robots: { index: false } };
+  const path = `/product/${p.slug}`;
+  const description = cleanDescription(p.summary || p.description);
+  const images = p.product_images.slice(0, 4).map((i) => ({ url: i.url, alt: i.alt || p.name }));
+  return {
+    title: p.name,
+    description,
+    alternates: { canonical: path },
+    openGraph: { type: 'website', siteName: SITE_NAME, locale: 'en_AU', url: path, title: p.name, description, images: images.length ? images : ['/images/hero.jpg'] },
+    twitter: { card: 'summary_large_image', title: p.name, description },
+  };
 }
 
 export default async function ProductPage({ params }: Props) {
@@ -21,8 +32,38 @@ export default async function ProductPage({ params }: Props) {
   const category = categories.find((c) => c.id === product.category_id);
   const parentCategory = category?.parent_id ? categories.find((c) => c.id === category.parent_id) : undefined;
 
+  const path = `/product/${product.slug}`;
+  const inStock = product.product_variants.some((v) => v.is_active && v.stock > 0);
+  const productLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: cleanDescription(product.description || product.summary, product.name),
+    url: siteUrl(path),
+    brand: { '@type': 'Brand', name: SITE_NAME },
+    ...(product.product_images.length ? { image: product.product_images.map((i) => i.url) } : {}),
+    ...(product.product_variants[0] ? { sku: product.product_variants[0].sku } : {}),
+    ...(category ? { category: parentCategory ? `${parentCategory.name} > ${category.name}` : category.name } : {}),
+    offers: {
+      '@type': 'Offer',
+      url: siteUrl(path),
+      priceCurrency: CURRENCY.toUpperCase(),
+      price: (product.price_cents / 100).toFixed(2),
+      availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition',
+    },
+  };
+  const crumbs = breadcrumbLd([
+    { name: 'Home', path: '/' },
+    { name: 'Shop', path: '/shop' },
+    ...(parentCategory ? [{ name: parentCategory.name, path: `/shop/${parentCategory.slug}` }] : []),
+    ...(category ? [{ name: category.name, path: `/shop/${category.slug}` }] : []),
+    { name: product.name, path },
+  ]);
+
   return (
     <div className="container">
+      <JsonLd data={[productLd, crumbs]} />
       <nav aria-label="Breadcrumb" className="breadcrumbs" style={{ paddingTop: 28 }}>
         <ol>
           <li><Link href="/">Home</Link></li>

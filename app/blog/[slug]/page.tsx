@@ -4,12 +4,32 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getPostBySlug } from '@/lib/catalog';
 import { RichText, inline } from '@/components/RichText';
+import { cleanDescription, SITE_NAME } from '@/lib/seo';
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await getPostBySlug((await params).slug);
-  return post ? { title: post.title.replace(/\[PLACEHOLDER\]\s*/g, ''), description: post.excerpt ?? undefined } : { title: 'Post not found' };
+  if (!post) return { title: 'Post not found', robots: { index: false } };
+  const title = post.title.replace(/\[PLACEHOLDER[^\]]*\]\s*/g, '').trim() || 'Blog';
+  const description = cleanDescription(post.excerpt || post.body);
+  const path = `/blog/${post.slug}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: 'article',
+      siteName: SITE_NAME,
+      locale: 'en_AU',
+      url: path,
+      title,
+      description,
+      publishedTime: post.published_at ?? undefined,
+      modifiedTime: post.updated_at,
+      images: post.cover_url ? [{ url: post.cover_url, alt: post.cover_alt || title }] : ['/images/hero.jpg'],
+    },
+  };
 }
 
 export default async function BlogPostPage({ params }: Props) {

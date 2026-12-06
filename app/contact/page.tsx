@@ -4,7 +4,11 @@ import { getSessionUser } from '@/lib/auth';
 import { inline } from '@/components/RichText';
 import { ContactForm } from '@/components/ContactForm';
 
-export const metadata: Metadata = { title: 'Contact' };
+export const metadata: Metadata = {
+  title: 'Contact',
+  description: 'Questions about sizing, fabric or an order? Send Raagi a message and we will reply by email.',
+  alternates: { canonical: '/contact' },
+};
 
 export default async function ContactPage() {
   const [c, user] = await Promise.all([getContent(), getSessionUser()]);

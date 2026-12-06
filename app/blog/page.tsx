@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { getPublishedPosts } from '@/lib/catalog';
 import { inline } from '@/components/RichText';
 
-export const metadata: Metadata = { title: 'Blog', description: 'Notes from Raagi on fabric, comfort and getting dressed with fewer decisions.' };
+export const metadata: Metadata = { title: 'Blog', description: 'Notes from Raagi on fabric, comfort and getting dressed with fewer decisions.', alternates: { canonical: '/blog' } };
 
 export default async function BlogIndex() {
   const posts = await getPublishedPosts();

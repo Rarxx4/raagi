@@ -4,6 +4,7 @@ import { getContent } from '@/lib/content';
 import type { ContentKey } from '@/lib/content-defaults';
 import { RichText } from '@/components/RichText';
 import { AboutView } from '@/components/AboutView';
+import { cleanDescription } from '@/lib/seo';
 
 const PAGES: Record<string, { title: string; key: ContentKey; intro?: string }> = {
   about: { title: 'Our story', key: 'page_about' },
@@ -18,8 +19,15 @@ const PAGES: Record<string, { title: string; key: ContentKey; intro?: string }> 
 type Props = { params: Promise<{ page: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const def = PAGES[(await params).page];
-  return { title: def?.title };
+  const page = (await params).page;
+  const def = PAGES[page];
+  if (!def) return { robots: { index: false } };
+  const content = await getContent();
+  return {
+    title: def.title,
+    description: cleanDescription(def.intro ? `${def.intro} ${content[def.key]}` : content[def.key]),
+    alternates: { canonical: `/${page}` },
+  };
 }
 
 export default async function ContentPage({ params }: Props) {

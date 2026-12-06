@@ -7,6 +7,7 @@ import { Footer } from '@/components/Footer';
 import { getContent } from '@/lib/content';
 import { inline } from '@/components/RichText';
 import { ScrollReveal } from '@/components/ScrollReveal';
+import { allowIndexing, DEFAULT_DESCRIPTION, SITE_NAME, siteUrl } from '@/lib/seo';
 
 // Typefaces carried over from the existing Raagi site: Playfair Display (headings) + Jost (body).
 // Self-hosted at build time by next/font — no request to Google from shoppers' browsers.
@@ -14,9 +15,20 @@ const playfair = Playfair_Display({ subsets: ['latin'], weight: ['400', '700'], 
 const jost = Jost({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-jost', display: 'swap' });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  metadataBase: new URL(siteUrl('/')),
   title: { default: 'Raagi — Comfort that understands you', template: '%s — Raagi' },
-  description: 'Clothing designed with ADHD and sensory needs in mind. Soft fabrics, tagless labels, simple choices.',
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  robots: allowIndexing ? { index: true, follow: true } : { index: false, follow: false },
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    locale: 'en_AU',
+    title: 'Raagi — Comfort that understands you',
+    description: DEFAULT_DESCRIPTION,
+    images: [{ url: '/images/hero.jpg', width: 1832, height: 858, alt: 'Raagi clothing' }],
+  },
+  twitter: { card: 'summary_large_image', images: ['/images/hero.jpg'] },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

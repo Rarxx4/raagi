@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
+import type { Metadata } from 'next';
+import { JsonLd, SITE_NAME, siteUrl } from '@/lib/seo';
 import type { Product } from '@/lib/types';
 import { getActiveProducts } from '@/lib/catalog';
 import { getContent } from '@/lib/content';
@@ -9,14 +11,29 @@ import { NewsletterForm } from '@/components/NewsletterForm';
 import { HeroVideo } from '@/components/HeroVideo';
 import { inline } from '@/components/RichText';
 
+export const metadata: Metadata = { alternates: { canonical: '/' } };
+
 export default async function HomePage() {
   const [products, c] = await Promise.all([getActiveProducts().catch(() => []), getContent()]);
+  const sameAs = [c.social_instagram, c.social_pinterest, c.social_tiktok].filter((u) => /^https:\/\//.test(u));
+  const orgLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: SITE_NAME,
+      url: siteUrl('/'),
+      logo: siteUrl('/images/logo.png'),
+      ...(sameAs.length ? { sameAs } : {}),
+    },
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: siteUrl('/') },
+  ];
   const featuredOnly = products.filter((p) => p.is_featured);
   const featured = (featuredOnly.length ? featuredOnly : products).slice(0, 4);
   const newArrivals = products.filter((p) => p.is_new).slice(0, 4);
 
   return (
     <>
+      <JsonLd data={orgLd} />
       {/* Full-screen video (or still photo until a video is uploaded in Admin → Content) */}
       <section className="hero-v" aria-labelledby="hero-title">
         <HeroVideo src={c.hero_video_url || undefined} poster="/images/hero.jpg" />
