@@ -21,6 +21,8 @@ export const CONTENT_DEFAULTS = {
     'Yes, email me about new collections and offers from Raagi. I can unsubscribe at any time using the link in every email.',
 
   // ── Home ──
+  // Set by the video uploader in Admin → Content (not a free-text field).
+  hero_video_url: '',
   hero_title: 'Designed for calmer days.',
   hero_text:
     'Clothing designed with ADHD and sensory needs in mind: soft fabrics, tagless labels, flat seams and simple choices.',

@@ -1,159 +1,151 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
+import type { CSSProperties } from 'react';
+import type { Product } from '@/lib/types';
 import { getActiveProducts } from '@/lib/catalog';
 import { getContent } from '@/lib/content';
 import { ProductCard } from '@/components/ProductCard';
 import { NewsletterForm } from '@/components/NewsletterForm';
+import { HeroVideo } from '@/components/HeroVideo';
 import { inline } from '@/components/RichText';
 
 export default async function HomePage() {
   const [products, c] = await Promise.all([getActiveProducts().catch(() => []), getContent()]);
-  const featured = products.filter((p) => p.is_featured).slice(0, 4);
+  const featuredOnly = products.filter((p) => p.is_featured);
+  const featured = (featuredOnly.length ? featuredOnly : products).slice(0, 4);
   const newArrivals = products.filter((p) => p.is_new).slice(0, 4);
 
   return (
     <>
-      {/* Hero — still image, no autoplay or motion */}
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-media">
-          <img src="/images/hero.jpg" alt="" />
-        </div>
-        <div className="container" style={{ width: '100%' }}>
-          <div className="hero-content">
-            <h1 id="hero-title">{inline(c.hero_title)}</h1>
-            <p>{inline(c.hero_text)}</p>
-            <div className="hero-actions">
-              <Link href="/shop" className="btn btn-light">Shop all</Link>
-              <Link href="/shop/new-arrivals" className="btn btn-secondary" style={{ color: 'var(--white)', borderColor: 'var(--white)' }}>
-                New arrivals
-              </Link>
-            </div>
-          </div>
+      {/* Full-screen video (or still photo until a video is uploaded in Admin → Content) */}
+      <section className="hero-v" aria-labelledby="hero-title">
+        <HeroVideo src={c.hero_video_url || undefined} poster="/images/hero.jpg" />
+        <div className="hero-v-content">
+          <h1 id="hero-title">{inline(c.hero_title)}</h1>
+          <p>{inline(c.hero_text)}</p>
+          <Link href="/shop" className="pill pill-glass pill-lg">Shop now</Link>
         </div>
       </section>
 
-      {/* What makes it different */}
-      <section className="section" aria-labelledby="values-title">
-        <div className="container">
-          <h2 id="values-title" className="visually-hidden">What every Raagi piece has</h2>
-          <div className="values-grid">
-            <Value title="Soft on skin" text="Fabrics chosen for a smooth, low-irritation feel." icon="leaf" />
-            <Value title="Tagless" text="Printed labels, so nothing scratches at the neck." icon="tag" />
-            <Value title="Simple choices" text="A small range in a few colours that go together." icon="list" />
-            <Value title="Clear details" text="Fabric, fit, seams and care listed on every product." icon="info" />
-          </div>
-        </div>
-      </section>
+      <ul className="value-strip container" aria-label="What every Raagi piece has">
+        <li>Soft on skin</li>
+        <li>Tagless</li>
+        <li>Simple choices</li>
+        <li>Clear details</li>
+      </ul>
 
-      {/* Featured */}
       {featured.length > 0 && (
-        <section className="section section-alt" aria-labelledby="featured-title">
-          <div className="container">
-            <div className="section-head">
-              <div>
-                <p className="eyebrow">Featured</p>
-                <h2 id="featured-title">Everyday favourites</h2>
-              </div>
-              <Link href="/shop" className="link">Shop all products →</Link>
-            </div>
-            <ul className="product-grid">
-              {featured.map((p) => (
-                <li key={p.id}><ProductCard product={p} /></li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        <ProductRow id="featured" title="Everyday favourites" href="/shop" products={featured} />
       )}
 
-      {/* Brand story */}
-      <section className="section" aria-labelledby="story-title">
-        <div className="container split">
-          <div className="split-media">
-            <img src="/images/story-fabric.jpg" alt="Close-up of soft folded fabric" />
-          </div>
-          <div>
-            <p className="eyebrow">Our story</p>
-            <h2 id="story-title">{inline(c.home_story_title)}</h2>
-            <p className="lead" style={{ marginTop: 14 }}>{inline(c.home_story_text)}</p>
-            <p style={{ marginTop: 24 }}><Link href="/about" className="btn btn-secondary">Read our story</Link></p>
-          </div>
-        </div>
-      </section>
+      <StoryBanner
+        id="story"
+        image="/images/story-fabric.jpg"
+        alt="Close-up of soft folded fabric"
+        title={c.home_story_title}
+        text={c.home_story_text}
+        links={[
+          { href: '/shop', label: 'Shop now' },
+          { href: '/about', label: 'Our story' },
+        ]}
+      />
 
-      {/* New arrivals */}
       {newArrivals.length > 0 && (
-        <section className="section section-alt" aria-labelledby="new-title">
-          <div className="container">
-            <div className="section-head">
-              <div>
-                <p className="eyebrow">Just in</p>
-                <h2 id="new-title">New arrivals</h2>
-              </div>
-              <Link href="/shop/new-arrivals" className="link">See all new arrivals →</Link>
-            </div>
-            <ul className="product-grid">
-              {newArrivals.map((p) => (
-                <li key={p.id}><ProductCard product={p} /></li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        <ProductRow id="new" title="New arrivals" href="/shop/new-arrivals" products={newArrivals} />
       )}
 
-      {/* Materials */}
-      <section className="section" aria-labelledby="materials-title">
-        <div className="container split">
-          <div>
-            <p className="eyebrow">Materials</p>
-            <h2 id="materials-title">{inline(c.materials_teaser_title)}</h2>
-            <p className="lead" style={{ marginTop: 14 }}>{inline(c.materials_teaser_text)}</p>
-            <p style={{ marginTop: 24 }}><Link href="/materials" className="btn btn-secondary">About our materials</Link></p>
-          </div>
-          <div className="split-media">
-            <img src="/images/craftsmanship.jpg" alt="Garment being finished by hand" />
+      <StoryBanner
+        id="materials"
+        image="/images/craftsmanship.jpg"
+        alt="Garment being finished by hand"
+        title={c.materials_teaser_title}
+        text={c.materials_teaser_text}
+        links={[{ href: '/materials', label: 'About our materials' }]}
+        align="left"
+      />
+
+      <section className="section" aria-labelledby="promo-title">
+        <div className="container">
+          <div className="round-card promo-card reveal">
+            <p className="eyebrow">{inline(c.promo_eyebrow)}</p>
+            <h2 id="promo-title">{inline(c.promo_title)}</h2>
+            <p className="lead">{inline(c.promo_text)}</p>
+            <Link href={c.promo_link_href.startsWith('/') ? c.promo_link_href : '/shop'} className="pill pill-dark pill-lg">
+              {c.promo_link_label}
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* Promotion */}
-      <section className="section section-alt" aria-labelledby="promo-title">
-        <div className="container" style={{ textAlign: 'center', maxWidth: 760 }}>
-          <p className="eyebrow">{inline(c.promo_eyebrow)}</p>
-          <h2 id="promo-title">{inline(c.promo_title)}</h2>
-          <p className="lead" style={{ margin: '14px auto 24px' }}>{inline(c.promo_text)}</p>
-          <Link href={c.promo_link_href.startsWith('/') ? c.promo_link_href : '/shop'} className="btn btn-primary">
-            {c.promo_link_label}
-          </Link>
-        </div>
-      </section>
-
-      {/* Newsletter */}
-      <section className="section section-dark" aria-labelledby="news-title">
-        <div className="container split">
-          <div>
-            <p className="eyebrow">Newsletter</p>
-            <h2 id="news-title">Hear about new pieces first.</h2>
-            <p style={{ marginTop: 12 }}>Occasional emails about new collections and offers. No daily emails.</p>
+      <section className="section section-tight" aria-labelledby="news-title">
+        <div className="container">
+          <div className="round-card round-card-dark split reveal">
+            <div>
+              <p className="eyebrow">Newsletter</p>
+              <h2 id="news-title">Hear about new pieces first.</h2>
+              <p style={{ marginTop: 12 }}>Occasional emails about new collections and offers. No daily emails.</p>
+            </div>
+            <NewsletterForm consentText={c.newsletter_consent_text} source="home" />
           </div>
-          <NewsletterForm consentText={c.newsletter_consent_text} source="home" />
         </div>
       </section>
     </>
   );
 }
 
-function Value({ title, text, icon }: { title: string; text: string; icon: 'leaf' | 'tag' | 'list' | 'info' }) {
-  const paths = {
-    leaf: <><path d="M18 3C18 3 6 9 6 20c0 6 5 10 12 10s12-4 12-10C30 9 18 3 18 3Z" /><path d="M18 30V14" /></>,
-    tag: <><path d="M4 18 18 4h12v12L16 30Z" /><circle cx="24" cy="10" r="2" /><path d="M8 28 28 8" /></>,
-    list: <><path d="M6 9h24M6 18h16M6 27h20" /></>,
-    info: <><circle cx="18" cy="18" r="13" /><path d="M18 16v9M18 11v.5" /></>,
-  };
+function ProductRow({ id, title, href, products }: { id: string; title: string; href: string; products: Product[] }) {
   return (
-    <div className="value">
-      <svg viewBox="0 0 36 36" aria-hidden="true">{paths[icon]}</svg>
-      <h3>{title}</h3>
-      <p>{text}</p>
-    </div>
+    <section className="section section-tight" aria-labelledby={`${id}-title`}>
+      <div className="container">
+        <div className="row-head reveal">
+          <h2 id={`${id}-title`}>{title}</h2>
+          <Link href={href} className="pill pill-dark">Discover more</Link>
+        </div>
+        <ul className="product-grid product-rail">
+          {products.map((p, i) => (
+            <li key={p.id} className="reveal" style={{ '--d': i } as CSSProperties}>
+              <ProductCard product={p} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function StoryBanner({
+  id,
+  image,
+  alt,
+  title,
+  text,
+  links,
+  align = 'right',
+}: {
+  id: string;
+  image: string;
+  alt: string;
+  title: string;
+  text: string;
+  links: { href: string; label: string }[];
+  align?: 'left' | 'right';
+}) {
+  return (
+    <section className="section section-tight" aria-labelledby={`${id}-title`}>
+      <div className="container">
+        <div className={`story-banner story-${align} reveal`}>
+          <img src={image} alt={alt} loading="lazy" />
+          <div className="glass-box">
+            <h2 id={`${id}-title`}>{inline(title)}</h2>
+            <p>{inline(text)}</p>
+            <p className="glass-links">
+              {links.map((l) => (
+                <Link key={l.href} href={l.href}>{l.label}</Link>
+              ))}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

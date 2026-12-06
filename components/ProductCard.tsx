@@ -2,17 +2,17 @@ import Link from 'next/link';
 import type { Product } from '@/lib/types';
 import { formatMoney } from '@/lib/money';
 import { stockLabel, totalStock } from '@/lib/catalog';
-import { ProductImage } from '@/components/ProductImage';
+import { CardGallery } from '@/components/CardGallery';
 
 export function ProductCard({ product }: { product: Product }) {
-  const img = product.product_images[0];
+  const href = `/product/${product.slug}`;
   const stock = stockLabel(totalStock(product));
-  const colors = [...new Set(product.product_variants.map((v) => v.color))];
+  const images = product.product_images.slice(0, 6).map((i) => ({ url: i.url, alt: i.alt }));
 
   return (
     <article className="product-card">
       <div className="pc-media">
-        <ProductImage url={img?.url} alt={img?.alt || product.name} label={product.name} />
+        <CardGallery images={images} name={product.name} href={href} />
         <div className="pc-badges">
           {product.compare_at_cents && <span className="badge badge-sale">Sale</span>}
           {product.is_new && <span className="badge">New</span>}
@@ -20,25 +20,22 @@ export function ProductCard({ product }: { product: Product }) {
         </div>
       </div>
       <div className="pc-body">
-        <h3 className="pc-name">
-          <Link href={`/product/${product.slug}`}>{product.name}</Link>
-        </h3>
-        {product.summary && <p className="pc-summary">{product.summary}</p>}
-        {colors.length > 0 && (
-          <p className="pc-summary">
-            {colors.length} {colors.length === 1 ? 'colour' : 'colours'}: {colors.join(', ')}
-          </p>
-        )}
-        <div className="pc-foot">
-          <span className="price">
+        <div>
+          <h3 className="pc-name">
+            <Link href={href}>{product.name}</Link>
+          </h3>
+          <p className="price">
             <span className="visually-hidden">Price: </span>
-            {formatMoney(product.price_cents)}
             {product.compare_at_cents && (
               <s><span className="visually-hidden">Was </span>{formatMoney(product.compare_at_cents)}</s>
             )}
-          </span>
-          <span className={`stock stock-${stock.tone}`}>{stock.text}</span>
+            <span className={product.compare_at_cents ? 'price-now' : undefined}>
+              {product.compare_at_cents && <span className="visually-hidden">Now </span>}
+              {formatMoney(product.price_cents)}
+            </span>
+          </p>
         </div>
+        <span className={`stock stock-${stock.tone}`}>{stock.text}</span>
       </div>
     </article>
   );

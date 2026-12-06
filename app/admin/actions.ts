@@ -406,6 +406,48 @@ export async function saveContent(form: FormData) {
   back('/admin/content', 'Content saved.');
 }
 
+// ── Home page video ────────────────────────────────────────
+// Videos are too big to pass through a server action (Vercel caps request bodies at ~4.5 MB),
+// so the browser uploads straight to Supabase Storage using a one-time signed URL that only
+// staff can request. The final URL is then checked and saved here.
+const VIDEO_TYPES: Record<string, string> = { 'video/mp4': 'mp4', 'video/webm': 'webm' };
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+const VIDEO_PREFIX = 'site/';
+
+type VideoResult = { ok: true; signedUrl?: string; publicUrl?: string } | { ok: false; error: string };
+
+export async function startHeroVideoUpload(type: string, size: number): Promise<VideoResult> {
+  await requireStaff('content:write');
+  const ext = VIDEO_TYPES[type];
+  if (!ext) return { ok: false, error: 'Use an MP4 or WebM video.' };
+  if (!Number.isFinite(size) || size <= 0 || size > MAX_VIDEO_BYTES) return { ok: false, error: 'The video must be 50 MB or smaller.' };
+  const db = createSupabaseAdmin();
+  const key = `${VIDEO_PREFIX}hero-${randomUUID()}.${ext}`;
+  const { data, error } = await db.storage.from('product-images').createSignedUploadUrl(key);
+  if (error || !data) return { ok: false, error: 'Could not start the upload. Please try again.' };
+  return { ok: true, signedUrl: data.signedUrl, publicUrl: db.storage.from('product-images').getPublicUrl(key).data.publicUrl };
+}
+
+export async function setHeroVideo(url: string): Promise<VideoResult> {
+  const user = await requireStaff('content:write');
+  const db = createSupabaseAdmin();
+  const bucketRoot = db.storage.from('product-images').getPublicUrl('x').data.publicUrl.slice(0, -1);
+  if (url && !(url.startsWith(bucketRoot) && /^site\/hero-[0-9a-f-]{36}\.(mp4|webm)$/.test(url.slice(bucketRoot.length)))) {
+    return { ok: false, error: 'That video link is not valid.' };
+  }
+  const { data: prev } = await db.from('site_content').select('value').eq('key', 'hero_video_url').maybeSingle();
+  const { error } = await db.from('site_content').upsert({ key: 'hero_video_url', value: url, updated_at: new Date().toISOString(), updated_by: user.id }, { onConflict: 'key' });
+  if (error) return { ok: false, error: 'Could not save. Please try again.' };
+  // Remove the old file so storage doesn't fill up.
+  const marker = '/product-images/';
+  if (prev?.value && prev.value !== url && prev.value.includes(marker + VIDEO_PREFIX)) {
+    await db.storage.from('product-images').remove([prev.value.split(marker)[1]]);
+  }
+  await audit(user, url ? 'content.hero_video.set' : 'content.hero_video.remove', 'site_content', null, { url });
+  revalidatePath('/', 'layout');
+  return { ok: true };
+}
+
 export async function saveShippingRate(form: FormData) {
   const user = await requireStaff('content:write');
   const parsed = z

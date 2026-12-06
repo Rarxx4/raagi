@@ -22,8 +22,7 @@ export async function Header() {
   const isStaff = user?.role === 'staff' || user?.role === 'owner';
 
   return (
-    <header className="site-header">
-      <HeaderClient
+    <HeaderClient
         menu={menu}
         accountLabel={user ? 'Account' : 'Sign in'}
         accountHref={user ? '/account' : '/auth/sign-in'}
@@ -34,7 +33,6 @@ export async function Header() {
             <img src="/images/logo.png" alt="Raagi" width={120} height={48} />
           </Link>
         }
-      />
-    </header>
+    />
   );
 }

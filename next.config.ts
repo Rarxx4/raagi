@@ -24,6 +24,8 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       `img-src 'self' data: blob:${supabaseHost ? ` https://${supabaseHost}` : ''}`,
       "font-src 'self'",
+      // Home-page video is uploaded to Supabase Storage.
+      `media-src 'self'${supabaseHost ? ` https://${supabaseHost}` : ''}`,
       `connect-src 'self'${supabaseHost ? ` https://${supabaseHost}` : ''}`,
       "frame-ancestors 'none'",
       "base-uri 'self'",

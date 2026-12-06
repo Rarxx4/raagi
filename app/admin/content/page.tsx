@@ -2,6 +2,7 @@ import { requireStaff } from '@/lib/auth';
 import { getContent } from '@/lib/content';
 import { CONTENT_GROUPS } from '@/lib/content-defaults';
 import { saveContent } from '@/app/admin/actions';
+import { HeroVideoUploader } from '@/components/HeroVideoUploader';
 
 const LABELS: Record<string, string> = {
   promo_link_href: 'Promotion button link (a page on this site, e.g. /shop/sale)',
@@ -17,7 +18,9 @@ export default async function ContentAdmin() {
       <div className="notice">
         <p>Anything still marked <mark className="placeholder-text">[PLACEHOLDER …]</mark> is highlighted on the live site. Replace it before launch.</p>
         <p>Formatting in long text: blank line = new paragraph · <code>## </code> = heading · <code>- </code> = bullet · <code>Q: </code>/<code>A: </code> = FAQ question and answer.</p>
+        <p>On the <strong>Our story</strong> page, each <code>## </code> heading becomes its own chapter with a photo.</p>
       </div>
+      <HeroVideoUploader current={content.hero_video_url} />
       <form action={saveContent} className="stack">
         {CONTENT_GROUPS.map((g) => (
           <fieldset key={g.title} className="card form" style={{ maxWidth: 'none' }}>

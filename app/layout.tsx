@@ -6,6 +6,7 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { getContent } from '@/lib/content';
 import { inline } from '@/components/RichText';
+import { ScrollReveal } from '@/components/ScrollReveal';
 
 // Typefaces carried over from the existing Raagi site: Playfair Display (headings) + Jost (body).
 // Self-hosted at build time by next/font — no request to Google from shoppers' browsers.
@@ -30,6 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Header />
         <main id="main" tabIndex={-1}>{children}</main>
         <Footer />
+        <ScrollReveal />
       </body>
     </html>
   );
