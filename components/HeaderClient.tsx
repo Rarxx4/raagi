@@ -178,6 +178,13 @@ export function HeaderClient({
 
       {mobileOpen && (
         <nav id="mobile-menu" className="mobile-menu" aria-label="Main">
+          <div className="mm-account">
+            <Link href={accountHref} className="pill">
+              <Icon d={USER} size={16} />
+              {accountLabel === 'Account' ? 'My account' : 'Sign in / Create account'}
+            </Link>
+            {showAdmin && <Link href="/admin" className="pill">Admin</Link>}
+          </div>
           <section aria-labelledby="mm-shop">
             <h2 id="mm-shop" className="mm-title">Shop</h2>
             <p className="mm-sub">Explore the collection</p>
@@ -230,10 +237,8 @@ export function HeaderClient({
             </ul>
           </section>
           <ul className="mm-extra">
-            <li><Link href={accountHref}>{accountLabel}</Link></li>
             <li><Link href="/wishlist">Wishlist</Link></li>
             <li><Link href="/track">Track your order</Link></li>
-            {showAdmin && <li><Link href="/admin">Admin</Link></li>}
           </ul>
         </nav>
       )}
