@@ -4,30 +4,38 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCartCount } from '@/lib/cart-store';
+import { useWishlist } from '@/lib/wishlist-store';
 
 export type MenuItem = { href: string; label: string; children?: { href: string; label: string }[] };
 
-const Icon = ({ d }: { d: string }) => (
-  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" className="icon">
+const Icon = ({ d, size = 18 }: { d: string; size?: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false" className="icon">
     <path d={d} />
   </svg>
 );
 const SEARCH = 'M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15ZM21 21l-5.2-5.2';
 const USER = 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM3.5 21c1.2-4 4.4-6 8.5-6s7.3 2 8.5 6';
+const HEART = 'M12 20.5s-7.5-4.4-9.2-9.3C1.6 7.6 3.8 4 7.4 4c2 0 3.5 1.1 4.6 2.7C13.1 5.1 14.6 4 16.6 4c3.6 0 5.8 3.6 4.6 7.2-1.7 4.9-9.2 9.3-9.2 9.3Z';
+const BAG = 'M5 8h14l-1.1 12.1a1 1 0 0 1-1 .9H7.1a1 1 0 0 1-1-.9L5 8ZM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8';
+const CHEVRON = 'M9 5l7 7-7 7';
+const ARROW = 'M8 16 16 8M9 8h7v7';
 
 /**
- * Pill-style header. On the home page it floats transparently over the video and turns
- * solid once you scroll past it. Submenus open on click (never on hover — predictable);
- * Escape closes an open menu and returns focus to its button.
+ * Pill-style header. On the home page it floats transparently over the hero and turns
+ * solid once you scroll past it. Submenus open on click (never on hover — predictable).
+ * Phones/tablets get a full-screen dark menu with "Shop" and "Discover" groups.
+ * Escape closes whatever is open and returns focus to the button that opened it.
  */
 export function HeaderClient({
-  menu,
+  shop,
+  discover,
   logo,
   accountLabel,
   accountHref,
   showAdmin,
 }: {
-  menu: MenuItem[];
+  shop: MenuItem[];
+  discover: MenuItem[];
   logo: ReactNode;
   accountLabel: string;
   accountHref: string;
@@ -35,8 +43,10 @@ export function HeaderClient({
 }) {
   const pathname = usePathname();
   const count = useCartCount();
+  const saved = useWishlist().length;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [openMobileGroup, setOpenMobileGroup] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -55,6 +65,12 @@ export function HeaderClient({
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [isHome]);
+
+  // Stop the page scrolling behind the full-screen menu.
+  useEffect(() => {
+    document.documentElement.classList.toggle('menu-open', mobileOpen);
+    return () => document.documentElement.classList.remove('menu-open');
+  }, [mobileOpen]);
 
   useEffect(() => {
     if (!mobileOpen && !openMenu) return;
@@ -80,12 +96,15 @@ export function HeaderClient({
   }, [mobileOpen, openMenu]);
 
   const isCurrent = (href: string) => (pathname === href ? 'page' : undefined);
-  const inSection = (item: MenuItem) =>
-    pathname === item.href || !!item.children?.some((c) => pathname === c.href);
+  const inSection = (item: MenuItem) => pathname === item.href || !!item.children?.some((c) => pathname === c.href);
   const overlay = isHome && !scrolled && !mobileOpen;
+  // Desktop row stays short: no Contact (it's in the footer), "Journal" instead of the full name.
+  const desktopDiscover = discover
+    .filter((d) => d.href !== '/contact')
+    .map((d) => (d.href === '/blog' ? { ...d, label: 'Journal' } : d));
 
   return (
-    <header className={`site-header${overlay ? ' is-overlay' : ''}${isHome ? ' is-home' : ''}`}>
+    <header className={`site-header${overlay ? ' is-overlay' : ''}${isHome ? ' is-home' : ''}${mobileOpen ? ' is-menu-open' : ''}`}>
       <div className="header-inner">
         <div className="header-left">
           <button
@@ -102,7 +121,7 @@ export function HeaderClient({
           </button>
           <nav className="main-nav" aria-label="Main" ref={navRef}>
             <ul>
-              {menu.map((item) =>
+              {[...shop, ...desktopDiscover].map((item) =>
                 item.children ? (
                   <li key={item.href} className="has-submenu">
                     <button
@@ -146,28 +165,71 @@ export function HeaderClient({
           <Link href={accountHref} className="pill pill-icon hide-sm" aria-label={accountLabel}>
             <Icon d={USER} />
           </Link>
-          <Link href="/cart" className="pill bag-pill" aria-label={`Bag, ${count} ${count === 1 ? 'item' : 'items'}`}>
-            <span aria-hidden="true">Bag</span>
-            <span className="bag-count" aria-hidden="true">{count}</span>
+          <Link href="/wishlist" className="pill pill-icon icon-count" aria-label={`Wishlist, ${saved} saved`}>
+            <Icon d={HEART} />
+            {saved > 0 && <span className="count-dot" aria-hidden="true">{saved}</span>}
+          </Link>
+          <Link href="/cart" className="pill pill-icon icon-count" aria-label={`Bag, ${count} ${count === 1 ? 'item' : 'items'}`}>
+            <Icon d={BAG} />
+            {count > 0 && <span className="count-dot" aria-hidden="true">{count}</span>}
           </Link>
         </div>
       </div>
+
       {mobileOpen && (
         <nav id="mobile-menu" className="mobile-menu" aria-label="Main">
-          <ul>
-            {menu.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} aria-current={isCurrent(item.href)}>{item.label}</Link>
-                {item.children && (
-                  <ul className="mobile-submenu">
-                    {item.children.slice(1).map((c) => (
-                      <li key={c.href}><Link href={c.href} aria-current={isCurrent(c.href)}>{c.label}</Link></li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-            <li><Link href="/shop?focus=search">Search</Link></li>
+          <section aria-labelledby="mm-shop">
+            <h2 id="mm-shop" className="mm-title">Shop</h2>
+            <p className="mm-sub">Explore the collection</p>
+            <ul className="mm-list">
+              {shop.map((item) =>
+                item.children ? (
+                  <li key={item.href}>
+                    <button
+                      type="button"
+                      className="mm-link"
+                      aria-expanded={openMobileGroup === item.href}
+                      aria-controls={`mm-${item.href}`}
+                      onClick={() => setOpenMobileGroup((g) => (g === item.href ? null : item.href))}
+                    >
+                      {item.label}
+                      <span className="mm-chevron"><Icon d={CHEVRON} size={16} /></span>
+                    </button>
+                    {openMobileGroup === item.href && (
+                      <ul id={`mm-${item.href}`} className="mm-sublist">
+                        {item.children.map((c) => (
+                          <li key={c.href}>
+                            <Link href={c.href} aria-current={isCurrent(c.href)}>{c.label}</Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ) : (
+                  <li key={item.href}>
+                    <Link className="mm-link" href={item.href} aria-current={isCurrent(item.href)}>
+                      {item.label}
+                      <Icon d={ARROW} size={14} />
+                    </Link>
+                  </li>
+                ),
+              )}
+            </ul>
+          </section>
+          <section aria-labelledby="mm-discover">
+            <h2 id="mm-discover" className="mm-title">Discover</h2>
+            <ul className="mm-list">
+              {discover.map((item) => (
+                <li key={item.href}>
+                  <Link className="mm-link" href={item.href} aria-current={isCurrent(item.href)}>
+                    {item.label}
+                    <Icon d={ARROW} size={14} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <ul className="mm-extra">
             <li><Link href={accountHref}>{accountLabel}</Link></li>
             <li><Link href="/wishlist">Wishlist</Link></li>
             <li><Link href="/track">Track your order</Link></li>

@@ -29,7 +29,7 @@ export async function Footer() {
               <ul>
                 <li><Link href="/about">Our story</Link></li>
                 <li><Link href="/materials">Materials</Link></li>
-                <li><Link href="/blog">Blog</Link></li>
+                <li><Link href="/blog">The Raagi Journal</Link></li>
                 <li><Link href="/faq">FAQ</Link></li>
                 <li><Link href="/contact">Contact</Link></li>
               </ul>

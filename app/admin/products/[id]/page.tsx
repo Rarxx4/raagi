@@ -82,9 +82,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
           <legend className="label">Visibility</legend>
           <label className="checkbox"><input type="checkbox" name="is_active" defaultChecked={p?.is_active} /><span>Live on site</span></label>
           <label className="checkbox"><input type="checkbox" name="is_featured" defaultChecked={p?.is_featured} /><span>Featured on home</span></label>
-          <label className="checkbox"><input type="checkbox" name="is_new" defaultChecked={p?.is_new} /><span>New arrival</span></label>
-          <label className="checkbox"><input type="checkbox" name="is_plus_size" defaultChecked={p?.is_plus_size} /><span>Plus size (shows in Plus size)</span></label>
-        </fieldset>
+          <label className="checkbox"><input type="checkbox" name="is_new" defaultChecked={p?.is_new} /><span>New arrival</span></label>        </fieldset>
         <button className="btn btn-primary">Save product</button>
       </form>
 

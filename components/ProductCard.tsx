@@ -15,9 +15,7 @@ export function ProductCard({ product }: { product: Product }) {
         <CardGallery images={images} name={product.name} href={href} />
         <div className="pc-badges">
           {product.compare_at_cents && <span className="badge badge-sale">Sale</span>}
-          {product.is_new && <span className="badge">New</span>}
-          {product.is_plus_size && <span className="badge">Plus size</span>}
-        </div>
+          {product.is_new && <span className="badge">New</span>}        </div>
       </div>
       <div className="pc-body">
         <div>
