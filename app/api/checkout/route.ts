@@ -144,6 +144,8 @@ export async function POST(req: Request) {
     // 3. Stripe-hosted Checkout with server prices
     const session = await stripe().checkout.sessions.create({
       mode: 'payment',
+      // Always charge in the store currency (AUD) — no "pay in your local currency" offer.
+      adaptive_pricing: { enabled: false },
       customer_email: input.email,
       client_reference_id: order.id,
       metadata: { order_id: order.id },
