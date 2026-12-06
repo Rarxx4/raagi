@@ -37,6 +37,16 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
       <p><Link className="link" href="/admin/products">← All products</Link></p>
       <h1>{isNew ? 'Add product' : `Edit: ${p!.name}`}</h1>
       {!isNew && p!.is_active && <p><Link className="link" href={`/product/${p!.slug}`}>View on site</Link></p>}
+      {isNew ? (
+        <p className="notice" role="note">
+          <strong>Step 1 of 2:</strong> fill in the details and click <strong>Save product</strong>. The next screen lets you add <strong>photos</strong> and <strong>sizes &amp; colours</strong>.
+        </p>
+      ) : (
+        <nav aria-label="Jump to section" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <a className="btn" href="#images-title">Photos ({p!.product_images.length})</a>
+          <a className="btn" href="#variants-title">Sizes &amp; colours ({p!.product_variants.length})</a>
+        </nav>
+      )}
 
       <form action={saveProduct} className="form card" style={{ maxWidth: 760 }}>
         {!isNew && <input type="hidden" name="id" value={p!.id} />}
