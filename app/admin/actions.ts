@@ -10,6 +10,7 @@ import { audit } from '@/lib/audit';
 import { CONTENT_KEYS, type ContentKey } from '@/lib/content-defaults';
 import { CARRIERS, defaultTrackingUrl } from '@/lib/delivery';
 import { addEvent, notifyCustomer } from '@/lib/orders';
+import { sendOrderToShippit, shippitConfigured, shippitLabelUrl, syncFromShippit } from '@/lib/shippit';
 
 /**
  * Every admin action:
@@ -53,6 +54,9 @@ const productSchema = z.object({
   is_featured: bool,
   is_new: bool,
   is_plus_size: bool,
+  weight_grams: z
+    .union([z.literal('').transform(() => null), z.coerce.number().int('Weight: whole grams, e.g. 350').min(1).max(30000)])
+    .optional(),
 });
 
 export async function saveProduct(form: FormData) {
@@ -343,7 +347,48 @@ export async function updateOrder(form: FormData) {
 
   await audit(user, 'order.update', 'order', id, { from: o!.status, to: patch.status ?? o!.status, carrier: patch.carrier, tracking: trackingNumber, note: d.note || null });
   if (changed) await notifyCustomer(db, id); // shipped / out for delivery / delivered / confirmed → one email each
-  back(path, changed ? 'Order updated — the customer can see the new step.' : 'Order details saved.');
+  // An order that needed checking and is now confirmed goes to Shippit like any other paid order.
+  let shippitMsg = '';
+  if (changed && d.status === 'paid' && shippitConfigured()) {
+    const r = await sendOrderToShippit(db, id, { mode: 'staff', actor: user });
+    shippitMsg = r.ok ? ' Sent to Shippit.' : ` Not sent to Shippit: ${r.message}`;
+  }
+  back(path, (changed ? 'Order updated — the customer can see the new step.' : 'Order details saved.') + shippitMsg);
+}
+
+// ── Shippit ────────────────────────────────────────────────
+export async function sendToShippit(form: FormData) {
+  const user = await requireStaff('orders:write');
+  const id = z.uuid().parse(form.get('id'));
+  const path = `/admin/orders/${id}`;
+  if (!shippitConfigured()) back(path, 'Shippit is not connected. Add SHIPPIT_API_KEY in Vercel first.', true);
+  const r = await sendOrderToShippit(createSupabaseAdmin(), id, { mode: 'staff', actor: user });
+  if (!r.ok) back(path, r.message, true);
+  back(path, 'Sent to Shippit. The courier and label appear there; progress updates here by itself.');
+}
+
+export async function refreshFromShippit(form: FormData) {
+  const user = await requireStaff('orders:write');
+  const id = z.uuid().parse(form.get('id'));
+  const path = `/admin/orders/${id}`;
+  const r = await syncFromShippit(createSupabaseAdmin(), id, user);
+  if (!r.ok) return back(path, r.message, true);
+  back(path, r.moved ? `Updated from Shippit — now ${r.moved.replace(/_/g, ' ')}.` : `Checked Shippit — status “${r.state.replace(/_/g, ' ')}”, nothing new for the customer.`);
+}
+
+export async function openShippitLabel(form: FormData) {
+  await requireStaff('orders:read');
+  const id = z.uuid().parse(form.get('id'));
+  const path = `/admin/orders/${id}`;
+  const { data: o } = await createSupabaseAdmin().from('orders').select('shippit_tracking_number').eq('id', id).single();
+  if (!o?.shippit_tracking_number) back(path, 'This order has not been sent to Shippit.', true);
+  let url = '';
+  try {
+    url = await shippitLabelUrl(o!.shippit_tracking_number);
+  } catch (e) {
+    back(path, e instanceof Error ? e.message : 'Could not get the label.', true);
+  }
+  redirect(url);
 }
 
 // ── Discounts (owner) ──────────────────────────────────────

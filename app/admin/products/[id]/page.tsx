@@ -76,6 +76,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
         </div>
         <div className="field"><label htmlFor="sensory_notes">Sensory details (one per line)</label><textarea id="sensory_notes" name="sensory_notes" defaultValue={p?.sensory_notes.join('\n') ?? ''} aria-describedby="sn-hint" /><p id="sn-hint" className="hint">Describe features only (e.g. “Tagless”, “Flat seams”). Do not make medical claims.</p></div>
         <div className="field"><label htmlFor="care">Care</label><textarea id="care" name="care" defaultValue={p?.care ?? ''} /></div>
+        <div className="field"><label htmlFor="weight_grams">Packed weight in grams (optional)</label><input id="weight_grams" name="weight_grams" inputMode="numeric" pattern="[0-9]*" defaultValue={p?.weight_grams ?? ''} aria-describedby="wg-hint" /><p id="wg-hint" className="hint">Weigh one item folded in its mailer. Used for Shippit postage. Empty = 400 g.</p></div>
         <div className="field"><label htmlFor="delivery_info">Delivery note</label><input id="delivery_info" name="delivery_info" defaultValue={p?.delivery_info ?? ''} /></div>
         <div className="field"><label htmlFor="size_guide">Size guide</label><textarea id="size_guide" name="size_guide" defaultValue={p?.size_guide ?? ''} /></div>
         <fieldset style={{ border: 'none', padding: 0, display: 'flex', gap: 20, flexWrap: 'wrap' }}>

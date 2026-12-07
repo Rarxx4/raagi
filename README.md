@@ -118,7 +118,14 @@ Go to **Admin → Blog → Write a post**. Enter a title, URL slug, short summar
 
 **Delivery estimates:** **Admin → Shipping → Delivery times by state** holds the business days from payment to delivery for each state. The starting values are placeholders: set them from where you dispatch.
 
-**Couriers:** Shiprocket only ships from India. For Australian deliveries, use Australia Post (MyPost Business), Sendle, StarTrack or a platform such as Shippit. Updates are entered in the admin for now. An automatic feed from one courier can be added later.
+**Couriers (Shippit, automatic):** once `SHIPPIT_API_KEY` is set, every **paid** Australian order is sent to Shippit straight after payment (`lib/shippit.ts`). Shippit chooses the courier. The order gets Shippit's tracking number and tracking link, and **Admin → Orders → an order** shows a *Shipping with Shippit* panel with *Print shipping label* and *Check Shippit now*.
+   - Shippit calls `/api/shippit/webhook?token=…` when the parcel moves. Shippit doesn't sign these, so the token must match `SHIPPIT_WEBHOOK_SECRET`, and the site then asks Shippit's API for the real status before changing anything. Progress only moves forward: *Packed* (despatch in progress / ready for pickup) → *Shipped* (in transit) → *Out for delivery* (with driver) → *Delivered* (completed), with the usual customer emails.
+   - Problems (failed delivery, lost, damaged, returned, cancelled, bad address) don't change what the customer sees; they show as a warning on the admin order page and in the audit log.
+   - Not sent automatically: Stripe **test** payments when Shippit is in production mode (unless `SHIPPIT_SEND_TEST_ORDERS=true`), non-Australian addresses, and orders that need attention until staff mark them Paid. Use *Send to Shippit* to send one by hand.
+   - Parcel weight = each product's **Packed weight** (Admin → Products), or 400 g per item when empty.
+   - Without Shippit, choose the courier and tracking number by hand as above.
+
+**Shippit setup:** 1) In Shippit, set your pickup address and courier preferences. 2) Settings → Integrations → API key → copy it into Vercel as `SHIPPIT_API_KEY` (Sensitive). 3) Make a long random secret (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`) and add it as `SHIPPIT_WEBHOOK_SECRET`. 4) Settings → Webhooks → URL `https://yourdomain.com/api/shippit/webhook?token=THE-SECRET`, all statuses. 5) Redeploy.
 
 ## 7. Environment variables
 
@@ -132,6 +139,10 @@ Go to **Admin → Blog → Write a post**. Enter a title, URL slug, short summar
 | `STRIPE_WEBHOOK_SECRET` | **Secret.** `whsec_…` |
 | `NEXT_PUBLIC_CURRENCY` | `aud` (Australian dollars) |
 | `RESEND_API_KEY` / `EMAIL_FROM` | Optional. Order emails via resend.com; `EMAIL_FROM` like `Raagi <orders@yourdomain.com>` on a domain verified in Resend |
+| `SHIPPIT_API_KEY` | Optional. **Secret.** Turns on automatic Shippit shipping |
+| `SHIPPIT_WEBHOOK_SECRET` | **Secret.** At least 24 characters; also in the webhook URL given to Shippit |
+| `SHIPPIT_ENV` | `production` (default) or `staging` (Shippit test account) |
+| `SHIPPIT_SEND_TEST_ORDERS` | `true` to also send Stripe test payments to Shippit (for a trial run; cancel them in Shippit) |
 | `SUPABASE_DB_URL` | **Secret.** Only on your computer, for `npm run db:setup`. Don't add it to Vercel. |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Recommended in production so rate limits are shared across servers |
 

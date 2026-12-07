@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { requireStaff } from '@/lib/auth';
 import { createSupabaseAdmin } from '@/lib/supabase/server';
 import { formatMoney } from '@/lib/money';
-import { updateOrder } from '@/app/admin/actions';
+import { updateOrder, sendToShippit, refreshFromShippit, openShippitLabel } from '@/app/admin/actions';
+import { shippitConfigured, PROBLEM_STATES } from '@/lib/shippit';
 import { ORDER_STATUS_LABEL, type OrderStatus } from '@/lib/types';
 import { CARRIERS, buildTrackingView, formatWindow, type OrderEvent } from '@/lib/delivery';
 import { emailConfigured } from '@/lib/email';
@@ -69,6 +70,41 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
         </section>
       </div>
 
+      <section className="card stack" aria-labelledby="shippit-h">
+        <h2 id="shippit-h" style={{ fontSize: 20 }}>Shipping with Shippit</h2>
+        {!shippitConfigured() ? (
+          <p className="hint">Shippit is not connected yet. Once SHIPPIT_API_KEY is added in Vercel, paid orders are sent to Shippit automatically.</p>
+        ) : o.shippit_tracking_number ? (
+          <>
+            <dl className="key-facts">
+              <dt>Shippit status</dt><dd>{(o.shippit_state ?? '—').replace(/_/g, ' ')}</dd>
+              <dt>Courier</dt><dd>{o.shippit_courier ?? 'Being chosen by Shippit…'}</dd>
+              <dt>Tracking number</dt><dd>{o.shippit_tracking_number}</dd>
+              <dt>Last checked</dt><dd>{o.shippit_synced_at ? new Date(o.shippit_synced_at).toLocaleString('en-AU', { timeZone: 'Australia/Sydney' }) : '—'}</dd>
+            </dl>
+            {PROBLEM_STATES[o.shippit_state ?? ''] && (
+              <p className="notice notice-warn"><strong>Needs a look:</strong> {PROBLEM_STATES[o.shippit_state]}. Check the order in Shippit and contact the customer if needed.</p>
+            )}
+            {o.shippit_error && <p className="notice notice-warn">Last check failed: {o.shippit_error}</p>}
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <form action={openShippitLabel}><input type="hidden" name="id" value={o.id} /><button className="btn btn-primary">Print shipping label</button></form>
+              <form action={refreshFromShippit}><input type="hidden" name="id" value={o.id} /><button className="btn">Check Shippit now</button></form>
+              {o.tracking_url && <a className="btn" href={o.tracking_url} target="_blank" rel="noopener noreferrer">Tracking page ↗</a>}
+            </div>
+            <p className="hint">Status, courier and tracking update by themselves when Shippit reports progress. Book the pickup in Shippit (or turn on auto-booking there).</p>
+          </>
+        ) : (
+          <>
+            {o.shippit_state === 'sending' && <p className="hint">Sending to Shippit… refresh this page in a moment.</p>}
+            {o.shippit_error && <p className={o.shippit_state === 'skipped' ? 'notice' : 'notice notice-warn'}>{o.shippit_state === 'skipped' ? 'Not sent: ' : 'Could not send: '}{o.shippit_error}</p>}
+            {!o.shippit_state && !['paid', 'fulfilled'].includes(o.status) && <p className="hint">Orders are sent to Shippit once they are paid.</p>}
+            {['paid', 'fulfilled'].includes(o.status) && (
+              <form action={sendToShippit}><input type="hidden" name="id" value={o.id} /><button className="btn btn-primary">Send to Shippit</button></form>
+            )}
+          </>
+        )}
+      </section>
+
       <form action={updateOrder} className="form card" style={{ maxWidth: 'none' }}>
         <input type="hidden" name="id" value={o.id} />
         <h2 style={{ fontSize: 20 }}>Update order</h2>
@@ -103,7 +139,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
         <div className="field">
           <label htmlFor="tracking_url">Tracking link (optional)</label>
           <input id="tracking_url" name="tracking_url" type="url" defaultValue={o.tracking_url ?? ''} placeholder="Filled in automatically for listed couriers" />
-          <p className="hint">Leave empty to use the courier’s tracking page. Open the link once to check it works.</p>
+          <p className="hint">Leave empty to use the courier’s tracking page. Open the link once to check it works. Orders sent to Shippit fill these in by themselves.</p>
         </div>
         <div className="form-row">
           <div className="field">

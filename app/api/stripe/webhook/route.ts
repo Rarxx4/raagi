@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import type Stripe from 'stripe';
 import { stripe } from '@/lib/stripe';
 import { env } from '@/lib/env';
@@ -6,6 +6,7 @@ import { createSupabaseAdmin } from '@/lib/supabase/server';
 import { audit } from '@/lib/audit';
 import { logError } from '@/lib/security';
 import { setEstimate, notifyCustomer } from '@/lib/orders';
+import { sendOrderToShippit, shippitConfigured } from '@/lib/shippit';
 
 /**
  * Stripe webhook — the ONLY place an order can become "paid".
@@ -96,5 +97,16 @@ async function confirmPaid(session: Stripe.Checkout.Session) {
     // and each status is emailed at most once.
     await setEstimate(db(), orderId, { onlyIfEmpty: true });
     await notifyCustomer(db(), orderId);
+  }
+  if (status === 'paid' && shippitConfigured()) {
+    // After the reply to Stripe, so a slow or failing Shippit never makes Stripe retry.
+    // Repeats are safe (only one call can claim the order). Failures show on the admin order page.
+    after(async () => {
+      try {
+        await sendOrderToShippit(db(), orderId, { mode: 'auto', livemode: session.livemode });
+      } catch (e) {
+        logError('shippit auto-send', e);
+      }
+    });
   }
 }

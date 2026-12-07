@@ -74,7 +74,11 @@ export function formatWindow(from: Date | string | null, to: Date | string | nul
 }
 
 // ── Couriers ───────────────────────────────────────────────
+/** Shippit's public tracking page (shows whichever courier Shippit chose). */
+export const shippitTrackingUrl = (n: string) => `https://app.shippit.com/tracking/${encodeURIComponent(n)}`;
+
 export const CARRIERS = [
+  { id: 'shippit', name: 'Shippit', url: shippitTrackingUrl },
   { id: 'auspost', name: 'Australia Post', url: (n: string) => `https://auspost.com.au/mypost/track/details/${encodeURIComponent(n)}` },
   { id: 'startrack', name: 'StarTrack', url: (n: string) => `https://auspost.com.au/mypost/track/details/${encodeURIComponent(n)}` },
   { id: 'sendle', name: 'Sendle', url: (n: string) => `https://track.sendle.com/tracking?ref=${encodeURIComponent(n)}` },
