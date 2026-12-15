@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
 import { categoryTree, getCategories } from '@/lib/catalog';
 import { getSessionUser } from '@/lib/auth';
 import { HeaderClient, type MenuItem } from '@/components/HeaderClient';
 
-export async function Header() {
+export async function Header({ announcement }: { announcement: ReactNode }) {
   const [categories, user] = await Promise.all([getCategories().catch(() => []), getSessionUser().catch(() => null)]);
 
   // "Shop" is built from Admin → Categories, so renaming, adding or hiding categories updates it.
@@ -29,6 +30,7 @@ export async function Header() {
       accountLabel={user ? 'Account' : 'Sign in'}
       accountHref={user ? '/account' : '/auth/sign-in'}
       showAdmin={isStaff}
+      announcement={announcement}
       logo={
         // eslint-disable-next-line @next/next/no-img-element
         <img src="/images/logo.png" alt="Raagi" width={120} height={48} />

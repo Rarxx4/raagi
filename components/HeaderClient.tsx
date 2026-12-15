@@ -19,11 +19,15 @@ const HEART = 'M12 20.5s-7.5-4.4-9.2-9.3C1.6 7.6 3.8 4 7.4 4c2 0 3.5 1.1 4.6 2.7
 const BAG = 'M5 8h14l-1.1 12.1a1 1 0 0 1-1 .9H7.1a1 1 0 0 1-1-.9L5 8ZM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8';
 const CHEVRON = 'M9 5l7 7-7 7';
 const ARROW = 'M8 16 16 8M9 8h7v7';
+const PIN = 'M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11ZM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z';
+const MAIL = 'M3.5 6h17v12h-17zM3.5 6l8.5 7 8.5-7';
 
 /**
- * Pill-style header. On the home page it floats transparently over the hero and turns
- * solid once you scroll past it. Submenus open on click (never on hover — predictable).
- * Phones/tablets get a full-screen dark menu with "Shop" and "Discover" groups.
+ * Two-row header: a thin strip (announcement + Track / Contact) that scrolls away, and a
+ * pinned row with the logo on the left, the menu beside it and icons on the right.
+ * On the home page it floats transparently over the hero and turns white once you scroll
+ * past it. Submenus open on click (never on hover — predictable) as a full-width panel.
+ * Phones/tablets get a full-screen white menu with "Shop" and "Discover" groups.
  * Escape closes whatever is open and returns focus to the button that opened it.
  */
 export function HeaderClient({
@@ -33,6 +37,7 @@ export function HeaderClient({
   accountLabel,
   accountHref,
   showAdmin,
+  announcement,
 }: {
   shop: MenuItem[];
   discover: MenuItem[];
@@ -40,6 +45,7 @@ export function HeaderClient({
   accountLabel: string;
   accountHref: string;
   showAdmin: boolean;
+  announcement: ReactNode;
 }) {
   const pathname = usePathname();
   const count = useCartCount();
@@ -97,65 +103,38 @@ export function HeaderClient({
 
   const isCurrent = (href: string) => (pathname === href ? 'page' : undefined);
   const inSection = (item: MenuItem) => pathname === item.href || !!item.children?.some((c) => pathname === c.href);
-  const overlay = isHome && !scrolled && !mobileOpen;
+  const overlay = isHome && !scrolled && !mobileOpen && !openMenu;
   // Desktop row stays short: no Contact (it's in the footer), "Journal" instead of the full name.
   const desktopDiscover = discover
     .filter((d) => d.href !== '/contact')
     .map((d) => (d.href === '/blog' ? { ...d, label: 'Journal' } : d));
 
   return (
-    <header className={`site-header${overlay ? ' is-overlay' : ''}${isHome ? ' is-home' : ''}${mobileOpen ? ' is-menu-open' : ''}`}>
+    <header
+      className={`site-header${overlay ? ' is-overlay' : ''}${isHome ? ' is-home' : ''}${mobileOpen ? ' is-menu-open' : ''}${openMenu ? ' is-submenu-open' : ''}`}
+    >
+      {/* Thin top strip: scrolls away; the main row below stays pinned. */}
+      <div className="header-utility">
+        <span aria-hidden="true" />
+        <p className="hu-message">{announcement}</p>
+        <ul className="hu-links">
+          <li><Link href="/track"><Icon d={PIN} size={15} />Track your order</Link></li>
+          <li><Link href="/contact"><Icon d={MAIL} size={15} />Contact</Link></li>
+        </ul>
+      </div>
       <div className="header-inner">
-        <div className="header-left">
-          <button
-            ref={toggleRef}
-            className="pill pill-icon menu-toggle"
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-menu"
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-            onClick={() => setMobileOpen((o) => !o)}
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" className="icon">
-              {mobileOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-            </svg>
-          </button>
-          <nav className="main-nav" aria-label="Main" ref={navRef}>
-            <ul>
-              {[...shop, ...desktopDiscover].map((item) =>
-                item.children ? (
-                  <li key={item.href} className="has-submenu">
-                    <button
-                      ref={(el) => {
-                        buttonRefs.current[item.href] = el;
-                      }}
-                      type="button"
-                      className={`pill submenu-toggle${inSection(item) ? ' is-section' : ''}`}
-                      aria-expanded={openMenu === item.href}
-                      aria-controls={`submenu-${item.href}`}
-                      onClick={() => setOpenMenu((o) => (o === item.href ? null : item.href))}
-                    >
-                      {item.label}
-                      <span aria-hidden="true" className="caret">▾</span>
-                    </button>
-                    {openMenu === item.href && (
-                      <ul id={`submenu-${item.href}`} className="submenu">
-                        {item.children.map((c) => (
-                          <li key={c.href}>
-                            <Link href={c.href} aria-current={isCurrent(c.href)}>{c.label}</Link>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                ) : (
-                  <li key={item.href}>
-                    <Link className="pill" href={item.href} aria-current={isCurrent(item.href)}>{item.label}</Link>
-                  </li>
-                ),
-              )}
-            </ul>
-          </nav>
-        </div>
+        <button
+          ref={toggleRef}
+          className="icon-btn menu-toggle"
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-menu"
+          aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+          onClick={() => setMobileOpen((o) => !o)}
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" className="icon">
+            {mobileOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+          </svg>
+        </button>
         <Link
           href="/"
           className="logo"
@@ -171,20 +150,60 @@ export function HeaderClient({
         >
           {logo}
         </Link>
+        <nav className="main-nav" aria-label="Main" ref={navRef}>
+          <ul>
+            {[...shop, ...desktopDiscover].map((item) =>
+              item.children ? (
+                <li key={item.href} className="has-submenu">
+                  <button
+                    ref={(el) => {
+                      buttonRefs.current[item.href] = el;
+                    }}
+                    type="button"
+                    className={`nav-link submenu-toggle${inSection(item) ? ' is-section' : ''}`}
+                    aria-expanded={openMenu === item.href}
+                    aria-controls={`submenu-${item.href}`}
+                    onClick={() => setOpenMenu((o) => (o === item.href ? null : item.href))}
+                  >
+                    {item.label}
+                  </button>
+                  {openMenu === item.href && (
+                    <div id={`submenu-${item.href}`} className="mega">
+                      <div className="mega-inner">
+                        <p className="mega-title">{item.label}</p>
+                        <ul>
+                          {item.children.map((c) => (
+                            <li key={c.href}>
+                              <Link href={c.href} aria-current={isCurrent(c.href)}>{c.label}</Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              ) : (
+                <li key={item.href}>
+                  <Link className="nav-link" href={item.href} aria-current={isCurrent(item.href)}>{item.label}</Link>
+                </li>
+              ),
+            )}
+          </ul>
+        </nav>
         <div className="header-actions">
-          {showAdmin && <Link href="/admin" className="pill hide-sm">Admin</Link>}
-          <Link href="/shop?focus=search" className="pill pill-icon" aria-label="Search">
-            <Icon d={SEARCH} />
+          {showAdmin && <Link href="/admin" className="nav-link hide-sm">Admin</Link>}
+          <Link href="/shop?focus=search" className="icon-btn" aria-label="Search">
+            <Icon d={SEARCH} size={22} />
           </Link>
-          <Link href={accountHref} className="pill pill-icon hide-sm" aria-label={accountLabel}>
-            <Icon d={USER} />
+          <Link href={accountHref} className="icon-btn hide-sm" aria-label={accountLabel}>
+            <Icon d={USER} size={22} />
           </Link>
-          <Link href="/wishlist" className="pill pill-icon icon-count" aria-label={`Wishlist, ${saved} saved`}>
-            <Icon d={HEART} />
+          <Link href="/wishlist" className="icon-btn icon-count" aria-label={`Wishlist, ${saved} saved`}>
+            <Icon d={HEART} size={22} />
             {saved > 0 && <span className="count-dot" aria-hidden="true">{saved}</span>}
           </Link>
-          <Link href="/cart" className="pill pill-icon icon-count" aria-label={`Bag, ${count} ${count === 1 ? 'item' : 'items'}`}>
-            <Icon d={BAG} />
+          <Link href="/cart" className="icon-btn icon-count" aria-label={`Bag, ${count} ${count === 1 ? 'item' : 'items'}`}>
+            <Icon d={BAG} size={22} />
             {count > 0 && <span className="count-dot" aria-hidden="true">{count}</span>}
           </Link>
         </div>

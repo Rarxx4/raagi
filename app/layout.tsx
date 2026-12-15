@@ -39,8 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" className={`${playfair.variable} ${jost.variable}`}>
       <body>
         <a className="skip-link" href="#main">Skip to content</a>
-        {content.announcement && <div className="announcement">{inline(content.announcement)}</div>}
-        <Header />
+        <Header announcement={content.announcement ? inline(content.announcement) : null} />
         <main id="main" tabIndex={-1}>{children}</main>
         <Footer />
         <ScrollReveal />
