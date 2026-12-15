@@ -156,7 +156,21 @@ export function HeaderClient({
             </ul>
           </nav>
         </div>
-        {logo}
+        <Link
+          href="/"
+          className="logo"
+          aria-label="Raagi home"
+          onClick={(e) => {
+            // Already home: go back to the top instead of doing nothing.
+            if (pathname !== '/') return;
+            e.preventDefault();
+            setMobileOpen(false);
+            const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+          }}
+        >
+          {logo}
+        </Link>
         <div className="header-actions">
           {showAdmin && <Link href="/admin" className="pill hide-sm">Admin</Link>}
           <Link href="/shop?focus=search" className="pill pill-icon" aria-label="Search">

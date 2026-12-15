@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { categoryTree, getCategories } from '@/lib/catalog';
 import { getSessionUser } from '@/lib/auth';
 import { HeaderClient, type MenuItem } from '@/components/HeaderClient';
@@ -31,10 +30,8 @@ export async function Header() {
       accountHref={user ? '/account' : '/auth/sign-in'}
       showAdmin={isStaff}
       logo={
-        <Link href="/" className="logo" aria-label="Raagi home">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/logo.png" alt="Raagi" width={120} height={48} />
-        </Link>
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src="/images/logo.png" alt="Raagi" width={120} height={48} />
       }
     />
   );

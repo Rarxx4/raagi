@@ -655,3 +655,19 @@ main { flex: 1; }
 @media (forced-colors: active) {
   .btn, .option span, .check-chip span { border: 2px solid ButtonText; }
 }
+
+/* ── Page loading (app/loading.tsx) ─────────────────────── */
+.page-loading { min-height: 70vh; }
+.page-loading-bar {
+  position: fixed; top: 0; left: 0; z-index: 1000;
+  height: 3px; width: 60%;
+  background: var(--cocoa);
+  border-radius: 0 3px 3px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-loading-bar { animation: page-loading 1.6s var(--ease-out) infinite; }
+}
+@keyframes page-loading {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(170%); }
+}
