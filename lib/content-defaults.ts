@@ -8,8 +8,8 @@
  */
 export const CONTENT_DEFAULTS = {
   // ── Global ──
-  // Change to "Launch offer: 40% off everything · Free shipping over A$100" when the launch offer is live.
-  announcement: 'Free shipping on orders over A$100',
+  // Shown in capitals in the top strip. After the launch offer ends: "Free shipping on orders over A$100".
+  announcement: 'A little something to celebrate ✨ 40% off + free shipping over A$100',
   business_name: 'RAAGI',
   business_abn: '53 528 564 753',
   contact_email: 'ask@raagi.com.au',

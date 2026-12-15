@@ -106,7 +106,7 @@ p + p { margin-top: .8em; }
    Row 2 (.header-inner): logo left, uppercase menu beside it, icons right; stays pinned.
    The whole header is sticky with a negative top equal to the strip, so only row 2 sticks. */
 .site-header {
-  --util-h: 38px;
+  --util-h: 44px;
   --header-h: 84px;
   position: sticky; top: calc(-1 * var(--util-h)); z-index: 50;
   background: var(--white); color: var(--espresso);
@@ -132,8 +132,12 @@ p + p { margin-top: .8em; }
 .hu-links { display: flex; justify-content: flex-end; gap: 26px; list-style: none; margin: 0; padding: 0; }
 .hu-links a { display: inline-flex; align-items: center; gap: 7px; color: inherit; text-decoration: none; white-space: nowrap; }
 .hu-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
-/* The strip is always white with dark text, also over the home video. */
-.header-utility { background: var(--white); color: var(--espresso); border-bottom: 1px solid var(--line); }
+/* The strip: soft taupe-to-cream gradient, dark uppercase text — same over the home video. */
+.header-utility {
+  background: linear-gradient(180deg, #9a948d 0%, #cfc8c0 38%, #e9e3dc 100%);
+  color: #3b3835; border-bottom: 1px solid rgba(46, 33, 26, .12);
+}
+.hu-message { font-size: 15px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
 .site-header.is-overlay .header-utility .icon { filter: none; }
 
 .header-inner {
@@ -227,14 +231,15 @@ html.menu-open { overflow: hidden; }
   .logo { justify-self: center; }
   .header-actions { gap: 4px; }
 }
-/* Phones: the strip shows only the announcement; Account and Admin live in the menu. */
-@media (max-width: 760px) {
+/* Smaller screens: the strip shows only the announcement (Track and Contact are in the menu). */
+@media (max-width: 1180px) {
   .header-utility { grid-template-columns: 1fr; }
   .header-utility > span, .hu-links { display: none; }
 }
 @media (max-width: 600px) {
-  .site-header { --util-h: 34px; --header-h: 62px; }
-  .header-utility { font-size: 12px; }
+  /* Two short lines fit the whole announcement on a phone. */
+  .site-header { --util-h: 46px; --header-h: 62px; }
+  .hu-message { font-size: 12px; line-height: 1.35; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .header-actions .hide-sm { display: none; }
   .logo img { height: 44px; }
   .header-actions { margin-right: -8px; }
