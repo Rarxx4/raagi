@@ -47,6 +47,8 @@ export const checkoutSchema = z.object({
   email: z.email('Enter a valid email address for your receipt.').max(254),
   address: addressSchema,
   saveAddress: z.boolean().optional(),
+  /** Where the courier may leave the parcel. Default: a safe place. */
+  deliveryPreference: z.enum(['safe_place', 'signature']).default('safe_place'),
   /** An earlier unpaid checkout from this browser, to cancel and un-reserve. */
   replacesOrderId: z.uuid().optional().nullable(),
 });

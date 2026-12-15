@@ -54,6 +54,8 @@ const productSchema = z.object({
   is_featured: bool,
   is_new: bool,
   is_plus_size: bool,
+  gots_certified: bool,
+  gots_details: optStr(300),
   weight_grams: z
     .union([z.literal('').transform(() => null), z.coerce.number().int('Weight: whole grams, e.g. 350').min(1).max(30000)])
     .optional(),

@@ -20,7 +20,7 @@ export function OrderSummary({ quote, children }: { quote: Quote; children?: Rea
         <span>{quote.shippingCents === 0 && quote.subtotalCents > 0 ? 'Free' : m(quote.shippingCents)}</span>
       </div>
       <div className="summary-row summary-total"><span>Total</span><span>{m(quote.totalCents)}</span></div>
-      <p className="hint">Prices include [PLACEHOLDER: confirm tax handling]. Final total is confirmed on the secure payment page.</p>
+      <p className="hint">No GST is added: the price you see is the price you pay. Your final total is confirmed on the secure payment page.</p>
       {children}
     </aside>
   );

@@ -57,7 +57,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
         )}
         {order.status === 'needs_attention' && (
           <p className="notice notice-warn" role="status">
-            Your payment was received, but we need to check something on your order (for example, an item sold out at the same moment). We will email you within [PLACEHOLDER: timeframe].
+            Your payment was received, but we need to check something on your order (for example, an item sold out at the same moment). We’ll email you within 1 business day.
           </p>
         )}
         {order.status === 'cancelled' && (

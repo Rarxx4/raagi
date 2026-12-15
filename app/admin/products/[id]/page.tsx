@@ -84,6 +84,15 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
           <label className="checkbox"><input type="checkbox" name="is_active" defaultChecked={p?.is_active} /><span>Live on site</span></label>
           <label className="checkbox"><input type="checkbox" name="is_featured" defaultChecked={p?.is_featured} /><span>Featured on home</span></label>
           <label className="checkbox"><input type="checkbox" name="is_new" defaultChecked={p?.is_new} /><span>New arrival</span></label>        </fieldset>
+        <fieldset style={{ border: 'none', padding: 0, display: 'grid', gap: 10 }}>
+          <legend className="label">GOTS organic certification</legend>
+          <label className="checkbox"><input type="checkbox" name="gots_certified" defaultChecked={p?.gots_certified} /><span>This product is GOTS certified</span></label>
+          <div className="field">
+            <label htmlFor="gots_details">Certifier and licence number</label>
+            <input id="gots_details" name="gots_details" maxLength={300} defaultValue={p?.gots_details ?? ''} placeholder="e.g. Certified by [certifier], licence [number]" aria-describedby="gots-hint" />
+            <p id="gots-hint" className="hint">Only tick this for products covered by a GOTS certificate. Customers see the label on this product only, never site-wide.</p>
+          </div>
+        </fieldset>
         <button className="btn btn-primary">Save product</button>
       </form>
 

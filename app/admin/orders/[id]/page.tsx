@@ -65,6 +65,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
           <p>{o.email}</p>
           <p>{[a.fullName, a.line1, a.line2, a.city, a.region, a.postalCode, a.country].filter(Boolean).join(', ')}</p>
           {a.phone && <p>Phone: {a.phone}</p>}
+          <p><strong>If not home:</strong> {o.delivery_preference === 'signature' ? 'Signature required' : 'Leave in a safe place'}</p>
           <p><strong>Delivery zone:</strong> {o.delivery_zone ?? '—'} · <strong>Estimate:</strong> {formatWindow(o.est_delivery_from, o.est_delivery_to) ?? '—'}</p>
           <p><a className="link" href={`mailto:${o.email}?subject=${encodeURIComponent(`Your Raagi order #${o.order_number}`)}`}>Email customer</a></p>
         </section>

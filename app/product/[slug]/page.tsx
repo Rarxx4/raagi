@@ -97,6 +97,9 @@ export default async function ProductPage({ params }: Props) {
           <dl className="key-facts">
             {product.fabric && (<><dt>Fabric</dt><dd>{inline(product.fabric)}</dd></>)}
             {product.fit && (<><dt>Fit</dt><dd>{inline(product.fit)}</dd></>)}
+            {product.gots_certified && (
+              <><dt>Organic</dt><dd><span className="gots-badge">GOTS certified organic</span>{product.gots_details && <span className="hint" style={{ display: 'block' }}>{product.gots_details}</span>}</dd></>
+            )}
             <dt>Delivery</dt>
             <dd>
               {rates.length

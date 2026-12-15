@@ -58,6 +58,7 @@ export function CheckoutForm({
   });
   const [savedId, setSavedId] = useState<string>(addresses[0]?.id ?? 'new');
   const [saveAddress, setSaveAddress] = useState(false);
+  const [deliveryPreference, setDeliveryPreference] = useState<'safe_place' | 'signature'>('safe_place');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -119,6 +120,7 @@ export function CheckoutForm({
           email,
           address: addr,
           saveAddress: signedIn && savedId === 'new' && saveAddress,
+          deliveryPreference,
           replacesOrderId: pendingOrder.get(),
         }),
       });
@@ -240,8 +242,21 @@ export function CheckoutForm({
             )}
           </fieldset>
 
+          <fieldset className="field">
+            <legend className="label">If you’re not home</legend>
+            <label className="checkbox">
+              <input type="radio" name="delivery-preference" value="safe_place" checked={deliveryPreference === 'safe_place'} onChange={() => setDeliveryPreference('safe_place')} />
+              <span>Leave in a safe place</span>
+            </label>
+            <label className="checkbox">
+              <input type="radio" name="delivery-preference" value="signature" checked={deliveryPreference === 'signature'} onChange={() => setDeliveryPreference('signature')} />
+              <span>Signature required <span className="hint">(the courier won’t leave it unattended)</span></span>
+            </label>
+            {deliveryPreference === 'safe_place' && <p className="hint">Once tracking shows your parcel was delivered to a safe place, it’s your responsibility.</p>}
+          </fieldset>
+
           <div className="notice">
-            <p><strong>Next: secure payment.</strong> You will go to Stripe’s payment page to pay. Raagi never sees or stores your card details.</p>
+            <p><strong>Next: secure payment.</strong> You will go to Stripe’s payment page to pay. RAAGI never sees or stores your card details.</p>
           </div>
 
           <button type="submit" className="btn btn-primary btn-block" disabled={submitting || !quote || hasIssues}>
@@ -257,11 +272,15 @@ export function CheckoutForm({
               {quote.lines.map((l) => <li key={l.variantId}>{l.quantity} × {l.name} ({l.size}, {l.color})</li>)}
             </ul>
             {estimate ? (
-              <p><strong>Estimated delivery:</strong> {estimate} <span className="hint">({zone!.label}, business days)</span></p>
+              <>
+                <p><strong>Estimated delivery:</strong> {estimate} <span className="hint">({zone!.label}, business days)</span></p>
+                <p className="hint">Regional and remote areas may take a few extra days.</p>
+              </>
             ) : (
               isAU && <p className="hint">Choose your state to see an estimated delivery date.</p>
             )}
             <p className="hint">Shipping shown is an estimate; it is confirmed from your delivery address when you continue.</p>
+            <p className="hint">Outside Australia? <Link className="link" href="/contact">Message us</Link> and we’ll quote shipping to your country.</p>
             {hasIssues && <p className="notice notice-warn">Some items changed. <Link className="link" href="/cart">Review your bag</Link> before paying.</p>}
           </OrderSummary>
         )}

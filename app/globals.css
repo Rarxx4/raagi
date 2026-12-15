@@ -712,3 +712,9 @@ main { flex: 1; }
   0%   { transform: translateX(-100%); }
   100% { transform: translateX(170%); }
 }
+
+/* GOTS label (certified products only) */
+.gots-badge {
+  display: inline-block; padding: 2px 10px; border-radius: 999px;
+  border: 1px solid var(--ok); color: var(--ok); font-size: 14px; font-weight: 600;
+}

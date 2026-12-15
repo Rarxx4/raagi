@@ -63,6 +63,8 @@ export type Product = {
   is_featured: boolean;
   is_new: boolean;
   weight_grams?: number | null;
+  gots_certified?: boolean;
+  gots_details?: string | null;
   is_plus_size: boolean;
   created_at: string;
   product_images: ProductImage[];

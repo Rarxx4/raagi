@@ -170,7 +170,7 @@ export async function sendOrderToShippit(
 
   const { data: o } = await db
     .from('orders')
-    .select('order_number, email, total_cents, shipping_address, order_items(id, product_id, name, size, color, sku, unit_price_cents, quantity)')
+    .select('order_number, email, total_cents, shipping_address, delivery_preference, order_items(id, product_id, name, size, color, sku, unit_price_cents, quantity)')
     .eq('id', orderId)
     .single();
   if (!o) return fail('Order not found.');
@@ -201,6 +201,8 @@ export async function sendOrderToShippit(
       delivery_country_code: 'AU',
       receiver_name: a.fullName,
       receiver_contact_number: a.phone || undefined,
+      // Customer's choice at checkout: "Leave in a safe place" (default) or "Signature required".
+      authority_to_leave: o.delivery_preference === 'signature' ? 'No' : 'Yes',
       retailer_invoice: String(o.order_number),
       retailer_reference: orderId,
       user_attributes: { email: o.email ?? undefined, first_name: first || a.fullName, last_name: rest.join(' ') || first || '-', mobile: a.phone || undefined },

@@ -82,6 +82,7 @@ export async function POST(req: Request) {
         discount_code: quote.discountCode,
         shipping_region: rate.region,
         shipping_address: input.address,
+        delivery_preference: input.deliveryPreference,
       })
       .select('id, order_number')
       .single();

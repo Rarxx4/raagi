@@ -81,7 +81,7 @@ export default async function HomePage() {
         align="left"
       />
 
-      <section className="section" aria-labelledby="promo-title">
+      {c.promo_title && <section className="section" aria-labelledby="promo-title">
         <div className="container">
           <div className="round-card promo-card reveal">
             <p className="eyebrow">{inline(c.promo_eyebrow)}</p>
@@ -92,7 +92,7 @@ export default async function HomePage() {
             </Link>
           </div>
         </div>
-      </section>
+      </section>}
 
       <section className="section section-tight" aria-labelledby="news-title">
         <div className="container">
