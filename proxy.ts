@@ -29,6 +29,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Skip static files, images and the webhooks (no user session; Stripe needs the raw, untouched body).
-    '/((?!_next/static|_next/image|images/|favicon.ico|api/stripe/webhook|api/shippit/webhook).*)',
+    '/((?!_next/static|_next/image|images/|products/|favicon.ico|api/stripe/webhook|api/shippit/webhook).*)',
   ],
 };

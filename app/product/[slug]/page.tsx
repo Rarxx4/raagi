@@ -122,7 +122,7 @@ export default async function ProductPage({ params }: Props) {
 
           {product.sensory_notes.length > 0 && (
             <section aria-labelledby="sensory-title">
-              <h2 id="sensory-title" style={{ fontSize: 20, fontFamily: 'var(--font-sans)', marginBottom: 8 }}>Sensory details</h2>
+              <h2 id="sensory-title" style={{ fontSize: 20, fontFamily: 'var(--font-sans)', marginBottom: 8 }}>Details</h2>
               <ul className="sensory-list">
                 {product.sensory_notes.map((n) => <li key={n}>{inline(n)}</li>)}
               </ul>
@@ -133,13 +133,13 @@ export default async function ProductPage({ params }: Props) {
             {product.description && (
               <details open>
                 <summary>Description</summary>
-                <div><p>{inline(product.description)}</p></div>
+                <div><p style={{ whiteSpace: 'pre-line' }}>{inline(product.description)}</p></div>
               </details>
             )}
             {product.care && (
               <details>
                 <summary>Care</summary>
-                <div><p>{inline(product.care)}</p></div>
+                <div><p style={{ whiteSpace: 'pre-line' }}>{inline(product.care)}</p></div>
               </details>
             )}
             <details>
